@@ -55,3 +55,8 @@
 - [x] Global audit: clickable rows/cards → detail modals on remaining pages
 - [ ] Dashboard quick actions open their forms in modals on top of the dashboard (all roles)
 - [ ] Compact rows (3–4 columns) everywhere; full details + actions move into the row's detail modal
+
+## Current request: Phase 3 layout stabilization
+- [x] Separate all four executive dashboards from single-purpose subviews and compact records
+- [x] Verify in-place creation/detail dialogs at desktop, 375px and 320px
+- [x] Run full regression suite and inspect automatic build/typecheck results

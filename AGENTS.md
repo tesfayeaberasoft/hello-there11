@@ -49,4 +49,5 @@ use the editor.
 - School branding uploads are compressed in Canvas, persisted in IndexedDB with school-id/kind-owned references in the tenant registry, and resolved through an identity-guarded hook; this keeps localStorage small and prevents stale cross-school images while also accepting future HTTPS storage URLs.
 
 - Phase 3 departments use tenant-owned typed records, a schema-driven safe dialog editor, and pure kind-specific rules; migrations preserve legacy source records and the unified REST/IndexedDB pipeline keeps all new writes idempotent.
+- Phase 3 DepartmentPage branches on the URL section: dashboards use bounded overview lists, while subviews alone mount Records and filters; this prevents duplicated management interfaces and preserves sidebar deep links.
 - Print-ready secretary records render through a body-level print portal with tenant-owned branding and QR identity, so app navigation and dialog overlays never print.
