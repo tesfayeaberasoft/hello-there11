@@ -11,11 +11,16 @@ export function moduleForKind(kind: Phase3Kind): Phase3Module { return kind === 
 export function emptyRecord(kind: Phase3Kind, tenantId: string, id: string, user?: Pick<User,'id'|'fullName'>): Phase3Record {
   return { id,tenant_id:tenantId,kind,title:'',body:'',category:'',date:'',startTime:'09:00',endTime:'10:00',location:'',ownerId:'',participantIds:[],linkedId:'',status:kind==='message'?'draft':'planned',progress:0,url:'',attachmentKey:'',confidential:false,version:1,versions:[],memberId:'',issueDate:'',targetType:'all',targetIds:[],readBy:[],authorId:user?.id??'',authorName:user?.fullName??t.phase3.samples.author,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),actions:[] };
 }
+const SHARED_SEGMENTS = new Set(['mezmur-library', 'announcements', 'events', 'tasks']);
+const CHAIRPERSON_HIDDEN_DEPARTMENTS = new Set(['mezmur', 'arts', 'communication', 'secretary']);
+
 export function workspaceAllows(role: User['role'] | undefined, path: string): boolean {
+  const segment = path.split('/').filter(Boolean).at(-1) ?? '';
+  if (SHARED_SEGMENTS.has(segment)) return true;
+  if ((role === 'school_manager' || role === 'manager') && CHAIRPERSON_HIDDEN_DEPARTMENTS.has(segment)) return false;
   const own: Partial<Record<User['role'],string>> = {mezmur_head:'mezmur',mezmur:'mezmur',arts_head:'arts',communication_head:'communication',secretary:'secretary'};
   const workspace = role ? own[role] : undefined;
   if (!workspace) return true;
-  const segment = path.split('/').filter(Boolean).at(-1);
   return segment === workspace || segment === 'profile' || segment === 'notifications';
 }
 export function safeMaterialUrl(url: string): boolean { if (!url) return true; try { return new URL(url).protocol === 'https:'; } catch { return false; } }

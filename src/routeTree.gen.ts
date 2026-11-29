@@ -32,6 +32,7 @@ import { Route as AuthenticatedEventsRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedFinanceRouteImport } from './routes/_authenticated/finance'
 import { Route as AuthenticatedMembershipRouteImport } from './routes/_authenticated/membership'
 import { Route as AuthenticatedMezmurRouteImport } from './routes/_authenticated/mezmur'
+import { Route as AuthenticatedMezmurLibraryRouteImport } from './routes/_authenticated/mezmur-library'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
@@ -56,6 +57,7 @@ import { Route as SchoolSlugAuthedEventsRouteImport } from './routes/$schoolSlug
 import { Route as SchoolSlugAuthedFinanceRouteImport } from './routes/$schoolSlug/_authed/finance'
 import { Route as SchoolSlugAuthedMembershipRouteImport } from './routes/$schoolSlug/_authed/membership'
 import { Route as SchoolSlugAuthedMezmurRouteImport } from './routes/$schoolSlug/_authed/mezmur'
+import { Route as SchoolSlugAuthedMezmurLibraryRouteImport } from './routes/$schoolSlug/_authed/mezmur-library'
 import { Route as SchoolSlugAuthedNotificationsRouteImport } from './routes/$schoolSlug/_authed/notifications'
 import { Route as SchoolSlugAuthedProfileRouteImport } from './routes/$schoolSlug/_authed/profile'
 import { Route as SchoolSlugAuthedReportsRouteImport } from './routes/$schoolSlug/_authed/reports'
@@ -185,6 +187,12 @@ const AuthenticatedMezmurRoute = AuthenticatedMezmurRouteImport.update({
   path: '/mezmur',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedMezmurLibraryRoute =
+  AuthenticatedMezmurLibraryRouteImport.update({
+    id: '/mezmur-library',
+    path: '/mezmur-library',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedNotificationsRoute =
   AuthenticatedNotificationsRouteImport.update({
     id: '/notifications',
@@ -315,6 +323,12 @@ const SchoolSlugAuthedMezmurRoute = SchoolSlugAuthedMezmurRouteImport.update({
   path: '/mezmur',
   getParentRoute: () => SchoolSlugAuthedRoute,
 } as any)
+const SchoolSlugAuthedMezmurLibraryRoute =
+  SchoolSlugAuthedMezmurLibraryRouteImport.update({
+    id: '/mezmur-library',
+    path: '/mezmur-library',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
 const SchoolSlugAuthedNotificationsRoute =
   SchoolSlugAuthedNotificationsRouteImport.update({
     id: '/notifications',
@@ -399,6 +413,7 @@ export interface FileRoutesByFullPath {
   '/finance': typeof AuthenticatedFinanceRoute
   '/membership': typeof AuthenticatedMembershipRoute
   '/mezmur': typeof AuthenticatedMezmurRoute
+  '/mezmur-library': typeof AuthenticatedMezmurLibraryRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -424,6 +439,7 @@ export interface FileRoutesByFullPath {
   '/$schoolSlug/finance': typeof SchoolSlugAuthedFinanceRoute
   '/$schoolSlug/membership': typeof SchoolSlugAuthedMembershipRoute
   '/$schoolSlug/mezmur': typeof SchoolSlugAuthedMezmurRoute
+  '/$schoolSlug/mezmur-library': typeof SchoolSlugAuthedMezmurLibraryRoute
   '/$schoolSlug/notifications': typeof SchoolSlugAuthedNotificationsRoute
   '/$schoolSlug/profile': typeof SchoolSlugAuthedProfileRoute
   '/$schoolSlug/reports': typeof SchoolSlugAuthedReportsRoute
@@ -457,6 +473,7 @@ export interface FileRoutesByTo {
   '/finance': typeof AuthenticatedFinanceRoute
   '/membership': typeof AuthenticatedMembershipRoute
   '/mezmur': typeof AuthenticatedMezmurRoute
+  '/mezmur-library': typeof AuthenticatedMezmurLibraryRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -480,6 +497,7 @@ export interface FileRoutesByTo {
   '/$schoolSlug/finance': typeof SchoolSlugAuthedFinanceRoute
   '/$schoolSlug/membership': typeof SchoolSlugAuthedMembershipRoute
   '/$schoolSlug/mezmur': typeof SchoolSlugAuthedMezmurRoute
+  '/$schoolSlug/mezmur-library': typeof SchoolSlugAuthedMezmurLibraryRoute
   '/$schoolSlug/notifications': typeof SchoolSlugAuthedNotificationsRoute
   '/$schoolSlug/profile': typeof SchoolSlugAuthedProfileRoute
   '/$schoolSlug/reports': typeof SchoolSlugAuthedReportsRoute
@@ -516,6 +534,7 @@ export interface FileRoutesById {
   '/_authenticated/finance': typeof AuthenticatedFinanceRoute
   '/_authenticated/membership': typeof AuthenticatedMembershipRoute
   '/_authenticated/mezmur': typeof AuthenticatedMezmurRoute
+  '/_authenticated/mezmur-library': typeof AuthenticatedMezmurLibraryRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
@@ -541,6 +560,7 @@ export interface FileRoutesById {
   '/$schoolSlug/_authed/finance': typeof SchoolSlugAuthedFinanceRoute
   '/$schoolSlug/_authed/membership': typeof SchoolSlugAuthedMembershipRoute
   '/$schoolSlug/_authed/mezmur': typeof SchoolSlugAuthedMezmurRoute
+  '/$schoolSlug/_authed/mezmur-library': typeof SchoolSlugAuthedMezmurLibraryRoute
   '/$schoolSlug/_authed/notifications': typeof SchoolSlugAuthedNotificationsRoute
   '/$schoolSlug/_authed/profile': typeof SchoolSlugAuthedProfileRoute
   '/$schoolSlug/_authed/reports': typeof SchoolSlugAuthedReportsRoute
@@ -576,6 +596,7 @@ export interface FileRouteTypes {
     | '/finance'
     | '/membership'
     | '/mezmur'
+    | '/mezmur-library'
     | '/notifications'
     | '/profile'
     | '/reports'
@@ -601,6 +622,7 @@ export interface FileRouteTypes {
     | '/$schoolSlug/finance'
     | '/$schoolSlug/membership'
     | '/$schoolSlug/mezmur'
+    | '/$schoolSlug/mezmur-library'
     | '/$schoolSlug/notifications'
     | '/$schoolSlug/profile'
     | '/$schoolSlug/reports'
@@ -634,6 +656,7 @@ export interface FileRouteTypes {
     | '/finance'
     | '/membership'
     | '/mezmur'
+    | '/mezmur-library'
     | '/notifications'
     | '/profile'
     | '/reports'
@@ -657,6 +680,7 @@ export interface FileRouteTypes {
     | '/$schoolSlug/finance'
     | '/$schoolSlug/membership'
     | '/$schoolSlug/mezmur'
+    | '/$schoolSlug/mezmur-library'
     | '/$schoolSlug/notifications'
     | '/$schoolSlug/profile'
     | '/$schoolSlug/reports'
@@ -692,6 +716,7 @@ export interface FileRouteTypes {
     | '/_authenticated/finance'
     | '/_authenticated/membership'
     | '/_authenticated/mezmur'
+    | '/_authenticated/mezmur-library'
     | '/_authenticated/notifications'
     | '/_authenticated/profile'
     | '/_authenticated/reports'
@@ -717,6 +742,7 @@ export interface FileRouteTypes {
     | '/$schoolSlug/_authed/finance'
     | '/$schoolSlug/_authed/membership'
     | '/$schoolSlug/_authed/mezmur'
+    | '/$schoolSlug/_authed/mezmur-library'
     | '/$schoolSlug/_authed/notifications'
     | '/$schoolSlug/_authed/profile'
     | '/$schoolSlug/_authed/reports'
@@ -903,6 +929,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMezmurRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/mezmur-library': {
+      id: '/_authenticated/mezmur-library'
+      path: '/mezmur-library'
+      fullPath: '/mezmur-library'
+      preLoaderRoute: typeof AuthenticatedMezmurLibraryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/notifications': {
       id: '/_authenticated/notifications'
       path: '/notifications'
@@ -1071,6 +1104,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchoolSlugAuthedMezmurRouteImport
       parentRoute: typeof SchoolSlugAuthedRoute
     }
+    '/$schoolSlug/_authed/mezmur-library': {
+      id: '/$schoolSlug/_authed/mezmur-library'
+      path: '/mezmur-library'
+      fullPath: '/$schoolSlug/mezmur-library'
+      preLoaderRoute: typeof SchoolSlugAuthedMezmurLibraryRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
     '/$schoolSlug/_authed/notifications': {
       id: '/$schoolSlug/_authed/notifications'
       path: '/notifications'
@@ -1168,6 +1208,7 @@ interface SchoolSlugAuthedRouteChildren {
   SchoolSlugAuthedFinanceRoute: typeof SchoolSlugAuthedFinanceRoute
   SchoolSlugAuthedMembershipRoute: typeof SchoolSlugAuthedMembershipRoute
   SchoolSlugAuthedMezmurRoute: typeof SchoolSlugAuthedMezmurRoute
+  SchoolSlugAuthedMezmurLibraryRoute: typeof SchoolSlugAuthedMezmurLibraryRoute
   SchoolSlugAuthedNotificationsRoute: typeof SchoolSlugAuthedNotificationsRoute
   SchoolSlugAuthedProfileRoute: typeof SchoolSlugAuthedProfileRoute
   SchoolSlugAuthedReportsRoute: typeof SchoolSlugAuthedReportsRoute
@@ -1194,6 +1235,7 @@ const SchoolSlugAuthedRouteChildren: SchoolSlugAuthedRouteChildren = {
   SchoolSlugAuthedFinanceRoute: SchoolSlugAuthedFinanceRoute,
   SchoolSlugAuthedMembershipRoute: SchoolSlugAuthedMembershipRoute,
   SchoolSlugAuthedMezmurRoute: SchoolSlugAuthedMezmurRoute,
+  SchoolSlugAuthedMezmurLibraryRoute: SchoolSlugAuthedMezmurLibraryRoute,
   SchoolSlugAuthedNotificationsRoute: SchoolSlugAuthedNotificationsRoute,
   SchoolSlugAuthedProfileRoute: SchoolSlugAuthedProfileRoute,
   SchoolSlugAuthedReportsRoute: SchoolSlugAuthedReportsRoute,
@@ -1239,6 +1281,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedFinanceRoute: typeof AuthenticatedFinanceRoute
   AuthenticatedMembershipRoute: typeof AuthenticatedMembershipRoute
   AuthenticatedMezmurRoute: typeof AuthenticatedMezmurRoute
+  AuthenticatedMezmurLibraryRoute: typeof AuthenticatedMezmurLibraryRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
@@ -1265,6 +1308,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedFinanceRoute: AuthenticatedFinanceRoute,
   AuthenticatedMembershipRoute: AuthenticatedMembershipRoute,
   AuthenticatedMezmurRoute: AuthenticatedMezmurRoute,
+  AuthenticatedMezmurLibraryRoute: AuthenticatedMezmurLibraryRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,

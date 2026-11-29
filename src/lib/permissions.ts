@@ -30,6 +30,7 @@ export type Permission =
   | "departments.manage"
   | "development.view"
   | "development.manage"
+  | "mezmur.library"
   | "mezmur.view"
   | "mezmur.manage"
   | "events.view"
@@ -49,7 +50,7 @@ export type Permission =
   | "admin.audit"
   | "admin.years";
 
-const ALL_VIEW: Permission[] = ["dashboard.view", "announcements.view", "events.view", "tasks.view"];
+const ALL_VIEW: Permission[] = ["dashboard.view", "mezmur.library", "announcements.view", "events.view", "tasks.view"];
 
 const LEGACY_PERMISSIONS: Record<import("./rules/roles").LegacyRole, Permission[]> = {
   manager: [
@@ -117,7 +118,7 @@ const LEGACY_PERMISSIONS: Record<import("./rules/roles").LegacyRole, Permission[
     "mezmur.manage",
     "announcements.create_department",
   ],
-  student: [...ALL_VIEW, "attendance.view", "mezmur.view"],
+  student: [...ALL_VIEW, "attendance.view"],
 };
 
 /** UI permissions for the on-device prototype; platform authority is not a tenant role. */

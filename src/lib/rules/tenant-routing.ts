@@ -76,6 +76,7 @@ const LEGACY_STATIC_SUBPATHS = {
   "/finance": "/$schoolSlug/finance",
   "/membership": "/$schoolSlug/membership",
   "/mezmur": "/$schoolSlug/mezmur",
+  "/mezmur-library": "/$schoolSlug/mezmur-library",
   "/notifications": "/$schoolSlug/notifications",
   "/profile": "/$schoolSlug/profile",
   "/reports": "/$schoolSlug/reports",

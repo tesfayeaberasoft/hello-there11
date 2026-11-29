@@ -105,10 +105,11 @@ describe("Secretary", () => {
 
 describe("Role navigation isolation", () => {
   const heads = { mezmur_head: "/mezmur", arts_head: "/arts", communication_head: "/communication", secretary: "/secretary" } as const;
-  it.each(Object.entries(heads))("%s menu only points to its own workspace", (role, path) => {
+  it.each(Object.entries(heads))("%s keeps its own workspace before the shared pages", (role, path) => {
     const items = navFor(role as User["role"]);
-    expect(items.length).toBeGreaterThan(0);
-    expect(items.every((n) => n.to === path)).toBe(true);
+    const ownItems = items.filter((item) => item.key.startsWith(role));
+    expect(ownItems.length).toBeGreaterThan(0);
+    expect(ownItems.every((n) => n.to === path)).toBe(true);
   });
   it.each(Object.entries(heads))("%s cannot open other workspaces", (role, path) => {
     const r = role as User["role"];

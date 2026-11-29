@@ -60,3 +60,9 @@
 - [x] Separate all four executive dashboards from single-purpose subviews and compact records
 - [x] Verify in-place creation/detail dialogs at desktop, 375px and 320px
 - [x] Run full regression suite and inspect automatic build/typecheck results
+
+## Current request: shared navigation and role-menu alignment
+- [x] Separate the shared Mezmur reading library from department management
+- [x] Add Mezmur, Announcements, Events and Tasks to every school role and workspace guard
+- [x] Remove the four standalone department management links from the Chairperson menu
+- [x] Run navigation regressions, full Vitest, automatic typecheck/build and signed-in browser checks

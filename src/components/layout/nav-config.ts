@@ -42,6 +42,7 @@ export type NavPath =
   | "/communication"
   | "/secretary"
   | "/mezmur"
+  | "/mezmur-library"
   | "/events"
   | "/tasks"
   | "/announcements"
@@ -75,7 +76,7 @@ export const NAV: NavItem[] = [
   { key: "tasks", to: "/tasks", label: t.nav.tasks, short: t.nav.tasks, icon: ListTodo, perm: "tasks.view", accent: "lime", group: "operations" },
   { key: "departments", to: "/departments", label: t.nav.departments, short: t.nav.departmentsShort, icon: Building2, perm: "departments.view", accent: "navy", group: "community" },
   { key: "development", to: "/development", label: t.nav.development, short: t.nav.development, icon: Sprout, perm: "development.view", accent: "success", group: "community" },
-  { key: "mezmur", to: "/mezmur", label: t.phase3.mezmur, short: t.phase3.mezmur, icon: Music, perm: "mezmur.view", accent: "rose", group: "community" },
+  { key: "mezmur", to: "/mezmur-library", label: t.nav.mezmur, short: t.nav.mezmurShort, icon: Music, perm: "mezmur.library", accent: "rose", group: "community" },
   { key: "arts", to: "/arts", label:t.phase3.arts, short:t.phase3.arts, icon:NotebookPen, perm:"arts.view", accent:"orange",group:"community" },
   { key: "communication", to: "/communication", label:t.phase3.communication, short:t.phase3.communication, icon:Megaphone, perm:"communication.view", accent:"brand",group:"community" },
   { key: "secretary", to: "/secretary", label:t.phase3.secretary, short:t.phase3.secretary, icon:NotebookPen, perm:"secretary.view", accent:"teal",group:"community" },
@@ -83,6 +84,12 @@ export const NAV: NavItem[] = [
   { key: "reports", to: "/reports", label: t.nav.reports, short: t.nav.reports, icon: BarChart3, perm: "reports.view", accent: "teal", group: "system" },
   { key: "admin", to: "/admin", label: t.nav.settings, short: t.nav.settingsShort, icon: Settings, perm: "admin.users", accent: "navy", group: "system" },
 ];
+
+export const SHARED_NAV_KEYS = ["mezmur", "announcements", "events", "tasks"] as const;
+
+function sharedNavFor(role: Role): NavItem[] {
+  return NAV.filter((item) => (SHARED_NAV_KEYS as readonly string[]).includes(item.key) && can(role, item.perm));
+}
 
 const dm = t.phase2.deptNav.membership;
 const de = t.phase2.deptNav.education;
@@ -108,8 +115,8 @@ export const EDUCATION_NAV: NavItem[] = [
 
 /** Department pages that live in a head's own workspace, never in these roles' menus. */
 const HIDDEN_FOR: Partial<Record<Role, string[]>> = {
-  school_manager: ["membership", "education", "divisions"],
-  manager: ["membership", "education", "divisions"],
+  school_manager: ["membership", "education", "divisions", "arts", "communication", "secretary"],
+  manager: ["membership", "education", "divisions", "arts", "communication", "secretary"],
   teacher: ["education", "divisions"],
 };
 
@@ -134,9 +141,15 @@ const deptSections: Array<[Role, NavPath, Permission, Array<[string,string]>]> =
 for (const [role,to,perm,sections] of deptSections) PHASE3_NAV[role]=sections.map(([tab,label],i)=>({key:`${role}-${i}`,to,perm,label,short:label,icon:i===0?LayoutDashboard:i===2?CalendarDays:NotebookPen,accent:'brand',group:i===0?'main':'community',...(tab?{tab}:{})}));
 PHASE3_NAV.mezmur=PHASE3_NAV.mezmur_head??[];
 export function navFor(role: Role | undefined): NavItem[] {
-  if (role && PHASE3_NAV[role]) return (PHASE3_NAV[role]??[]).filter(n=>can(role,n.perm));
-  if (role === "membership_head") return MEMBERSHIP_NAV.filter((n) => can(role, n.perm));
-  if (role === "education_head") return EDUCATION_NAV.filter((n) => can(role, n.perm));
+  if (role && PHASE3_NAV[role]) {
+    return [...(PHASE3_NAV[role] ?? []).filter((item) => can(role, item.perm)), ...sharedNavFor(role)];
+  }
+  if (role === "membership_head") {
+    return [...MEMBERSHIP_NAV.filter((item) => can(role, item.perm)), ...sharedNavFor(role)];
+  }
+  if (role === "education_head") {
+    return [...EDUCATION_NAV.filter((item) => can(role, item.perm)), ...sharedNavFor(role)];
+  }
   const hidden = (role && HIDDEN_FOR[role]) || [];
   return NAV.filter((n) => can(role, n.perm) && !hidden.includes(n.key));
 }
