@@ -113,7 +113,7 @@ describe("Baja sample data & strict tenant isolation", () => {
       expect(data.departments.some(d => seed.departments.some(x => x.id === d.id))).toBe(false);
       expect(data.departments).toHaveLength(9);
       expect(data.mezmurs).toHaveLength(0);
-      expect(data.classes).toHaveLength(3);
+      expect(data.classes).toHaveLength(0);
       expect(data.classes.every((c) => c.teacherIds.length === 0)).toBe(true);
 
       // Baja's sample user credentials cannot log into another school.

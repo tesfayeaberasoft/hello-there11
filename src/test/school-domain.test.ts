@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as seed from "@/data/mock";
 import { seedData, migrateDbData } from "@/stores/db";
 import { academicYearDates, isoToEth, weekdayOf } from "@/lib/ethiopian-calendar";
-import { canSaveClass, TEACHING_WEEKDAYS } from "@/lib/rules/school-domain";
+import { canSaveClass } from "@/lib/rules/school-domain";
 import { availableQuantity } from "@/lib/rules/assets";
 import { can, ROLE_PERMISSIONS } from "@/lib/permissions";
 
@@ -14,9 +14,9 @@ describe("Sunday School domain", () => {
     for (const u of seed.users) for (const id of u.classIds ?? []) expect(ids).toContain(id);
     for (const a of seed.attendanceSessions) expect(ids).toContain(a.classId);
   });
-  it("cannot create a fourth class designation or a duplicate in the same academic year", () => {
+  it("allows custom class designations but rejects duplicates in the same academic year", () => {
     const c = seed.classes[0]; if (!c) throw new Error("missing class");
-    expect(canSaveClass(seed.classes, { ...c, id: "new", name: "ጎልማሶች ክፍል" })).toBe(false);
+    expect(canSaveClass(seed.classes, { ...c, id: "new", name: "ጎልማሶች ክፍል" })).toBe(true);
     expect(canSaveClass(seed.classes, { ...c, id: "new" })).toBe(false);
     expect(canSaveClass(seed.classes, { ...c, id: "new", academicYearId: "ay-2020" })).toBe(true);
   });
@@ -49,11 +49,12 @@ describe("Sunday School domain", () => {
     expect(drum.totalQuantity).toBe(12);
     expect(availableQuantity(drum, seed.assetIssues)).toBe(7);
   });
-  it("uses Tuesday, Thursday and Saturday afternoons and Sunday mornings consistently", () => {
-    expect(seed.sessionNames).toEqual(["ማክሰኞ ከሰዓት", "ሐሙስ ከሰዓት", "ቅዳሜ ከሰዓት", "እሁድ ጠዋት"]);
+  it("keeps historical attendance readable without offering fixed default slots", () => {
+    expect(seed.sessionNames).toEqual([]);
+    expect(seed.defaultSettings.sessionNames).toEqual([]);
+    expect(seed.classes.every(c => c.schedule === "")).toBe(true);
     expect(new Set(seed.attendanceSessions.map(a => weekdayOf(a.date)))).toEqual(new Set([2, 4, 6, 0]));
-    for (const a of seed.attendanceSessions) expect(a.sessionName).toBe(seed.sessionNames[TEACHING_WEEKDAYS.indexOf(weekdayOf(a.date) as 0 | 2 | 4 | 6)]);
-    for (const c of seed.classes) expect(c.schedule.split("፣ ")).toEqual(seed.sessionNames);
+    expect(seed.attendanceSessions.every(a => a.sessionName.length > 0)).toBe(true);
   });
   it("upgrades older saved classes without losing attendance marks, money, stock, or account state", () => {
     const data = seedData(); const c = data.classes[0]; const a = data.attendanceSessions[0];
@@ -64,7 +65,7 @@ describe("Sunday School domain", () => {
     const out = migrateDbData(data, 2);
     expect(out.classes).toHaveLength(3);
     expect(out.attendanceSessions).toHaveLength(1);
-    expect(out.attendanceSessions[0]?.records).toEqual([{ studentId: "s-1", status: "late" }, { studentId: "s-2", status: "absent" }]);
+    expect(out.attendanceSessions[0]?.records).toEqual([{ studentId: "s-1", status: "late", source: "teacher" }, { studentId: "s-2", status: "absent", source: "teacher" }]);
     expect(out.transactions).toEqual(before.transactions);
     expect(out.accounts).toEqual(before.accounts);
     expect(out.users.map(u => [u.id, u.role, u.active])).toEqual(before.users.map(u => [u.id, u.role, u.active]));

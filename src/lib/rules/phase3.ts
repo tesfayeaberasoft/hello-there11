@@ -15,9 +15,14 @@ const SHARED_SEGMENTS = new Set(['mezmur-library', 'announcements', 'events', 't
 const CHAIRPERSON_HIDDEN_DEPARTMENTS = new Set(['mezmur', 'arts', 'communication', 'secretary']);
 
 export function workspaceAllows(role: User['role'] | undefined, path: string): boolean {
-  const segment = path.split('/').filter(Boolean).at(-1) ?? '';
+  const segments = path.split('/').filter(Boolean);
+  const segment = segments.at(-1) ?? '';
+  if (role === 'teacher' && segments.includes('students')) return false;
   if (SHARED_SEGMENTS.has(segment)) return true;
   if ((role === 'school_manager' || role === 'manager') && CHAIRPERSON_HIDDEN_DEPARTMENTS.has(segment)) return false;
+  if (role === 'development_head' || role === 'development') {
+    return segment === 'dashboard' || segment === 'development' || segment === 'reports' || segment === 'profile' || segment === 'notifications';
+  }
   const own: Partial<Record<User['role'],string>> = {mezmur_head:'mezmur',mezmur:'mezmur',arts_head:'arts',communication_head:'communication',secretary:'secretary'};
   const workspace = role ? own[role] : undefined;
   if (!workspace) return true;
@@ -28,17 +33,23 @@ export function messagePublished(record: Phase3Record, now: string): boolean {
   return record.status === 'published' || (record.status === 'scheduled' && Number.isFinite(Date.parse(`${record.date}T${record.startTime}`)) && Date.parse(`${record.date}T${record.startTime}`) <= Date.parse(now));
 }
 export function audienceIncludes(record: Phase3Record, user: User, students: Student[], holders: RoleHolder[]): boolean {
-  const student = students.find(s=>s.id===user.studentId);
+  if (user.tenantId && user.tenantId !== record.tenant_id) return false;
+  const student = students.find(s=>s.id===user.studentId && (!s.tenantId || s.tenantId===record.tenant_id));
   switch(record.targetType) {
     case 'all': return true;
     case 'students': return user.role === 'student';
     case 'teachers': return user.role === 'teacher';
     case 'department': return !!user.departmentId && record.targetIds.includes(user.departmentId);
-    case 'class': return !!student && record.targetIds.includes(student.classId) || !!user.classIds?.some(id=>record.targetIds.includes(id));
+    case 'user': return record.targetIds.includes(user.id) || (!!user.studentId && record.targetIds.includes(user.studentId));
+    case 'class': return (!!student && record.targetIds.includes(student.classId)) || (!!user.classIds?.some(id=>record.targetIds.includes(id)));
     case 'division': return !!student?.division_id && record.targetIds.includes(student.division_id);
     case 'responsibility': return holders.some(h=>h.studentId===user.studentId);
   }
 }
+export function announcementRecords(records: Phase3Record[], user: User, students: Student[], holders: RoleHolder[], tenantId: string, now: string): Phase3Record[] {
+  return records.filter(record => record.tenant_id === tenantId && (record.kind === 'practice' || (record.kind === 'message' && messagePublished(record, now))) && (record.authorId === user.id || audienceIncludes(record, user, students, holders)));
+}
+
 export function phase3Error(record: Phase3Record, records: Phase3Record[], tenantId: string, user: User | undefined, students: Student[], users: User[], holders: RoleHolder[] = []): string | null {
   if (!user || !can(user.role,managePermission[moduleForKind(record.kind)])) return t.toast.noPermission;
   if (record.tenant_id !== tenantId || !record.title.trim() || !Number.isFinite(record.progress) || record.progress<0 || record.progress>100) return t.phase3.invalid;
@@ -49,6 +60,7 @@ export function phase3Error(record: Phase3Record, records: Phase3Record[], tenan
   if ((record.kind==='song'||record.kind==='message'||record.kind==='minutes')&&!record.body.trim()) return t.phase3.invalid;
   if (['practice','rehearsal','meeting','program'].includes(record.kind) && (!/^\d{4}-\d{2}-\d{2}$/.test(record.date)||!record.location.trim())) return t.phase3.invalid;
   if (['practice','rehearsal','meeting'].includes(record.kind) && (!/^\d{2}:\d{2}$/.test(record.startTime)||!/^\d{2}:\d{2}$/.test(record.endTime)||record.startTime>=record.endTime)) return t.phase3.invalid;
+  if (record.kind==='practice' && (record.targetType!=='class' || record.targetIds.length===0)) return t.phase3.invalid;
   if (record.kind==='media' && !record.url&&!record.attachmentKey) return t.phase3.invalid;
   if (record.kind==='card' && (!students.some(s=>s.id===record.memberId)||!record.issueDate)) return t.phase3.invalid;
   if (record.kind==='document' && record.memberId && !students.some(s=>s.id===record.memberId)) return t.phase3.invalid;
@@ -57,7 +69,7 @@ export function phase3Error(record: Phase3Record, records: Phase3Record[], tenan
   if (record.actions.some(a=>!a.title.trim()||!a.ownerId||!ids.has(a.ownerId)||!a.deadline)) return t.phase3.invalid;
   if (record.kind==='message') {
     if (record.status==='scheduled' && (!record.date || !record.startTime || Date.parse(`${record.date}T${record.startTime}`)<=Date.now() || !Number.isFinite(Date.parse(`${record.date}T${record.startTime}`)))) return t.phase3.invalid;
-    if (['class','division','department'].includes(record.targetType)&&!record.targetIds.length) return t.phase3.invalid;
+    if (['class','division','department','user'].includes(record.targetType)&&!record.targetIds.length) return t.phase3.invalid;
     if (!['draft','published','scheduled'].includes(record.status)) return t.phase3.invalid;
   }
   void holders;

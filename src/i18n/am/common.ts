@@ -1,12 +1,17 @@
 export const common = {
+  accessibility: {
+    navigation: "የገጽ መዳረሻዎች", navigationHint: "የመተግበሪያ ገጾች", toggleNavigation: "የገጽ መዳረሻዎችን ክፈት ወይም ዝጋ",
+    pagination: "የገጽ ምርጫ", previousPage: "ያለፈው ገጽ", nextPage: "ቀጣዩ ገጽ", morePages: "ተጨማሪ ገጾች",
+    breadcrumb: "የገጽ መንገድ", previousSlide: "ያለፈው ምስል", nextSlide: "ቀጣዩ ምስል", carousel: "ተከታታይ ምስሎች", slide: "ምስል",
+  },
   workspace: {
     profile: "የእኔ መገለጫ", notifications: "ማሳወቂያዎች", announcements: "ማስታወቂያዎች", tasks: "ተግባራት",
-    read: "ተነብቧል", unread: "ያልተነበበ", markRead: "አንብቤያለሁ", saved: "በተሳካ ሁኔታ ተቀምጧል",
-    all: "ሁሉም", department: "መምሪያ", role: "ሚና", schoolClass: "ክፍል", class: "ክፍል", audience: "ተቀባዮች", title: "ርዕስ", body: "ዝርዝር መግለጫ",
+    read: "ተነብቧል", unread: "ያልተነበበ", markRead: "አንብቤያለሁ", saved: "በተሳካ ሁኔታ ተቀምጧል", received: "የደረሱኝ", sent: "የላክኋቸው", receivedStatus: "የደረሰ", sentStatus: "የተላከ",
+    all: "ሁሉም", department: "መምሪያ", role: "ሚና", schoolClass: "ክፍል", class: "ክፍል", user: "ተጠቃሚ", audience: "ተቀባዮች", title: "ርዕስ", body: "ዝርዝር መግለጫ",
     urgent: "አስቸኳይ", normal: "መደበኛ", low: "ዝቅተኛ", high: "ከፍተኛ", priority: "ቅድሚያ", publish: "አትም",
     Pending: "በመጠባበቅ ላይ", InProgress: "በሂደት ላይ", Completed: "ተጠናቋል", overdue: "ጊዜው ያለፈ", due: "የማጠናቀቂያ ቀን",
     assignee: "ተመዳቢ", choose: "ይምረጡ", event: "ዝግጅት", status: "ሁኔታ", identity: "የመለያ መረጃ", ownOnly: "የግል መረጃዎ ብቻ ይታያል",
-    invalid: "እባክዎ አስፈላጊውን መረጃ በትክክል ይሙሉ", noDepartment: "የተመደቡበት መምሪያ የለም", queued: "ለማመሳሰል ተሰልፏል", failed: "ለውጡ አልተቀመጠም፤ እንደገና ይሞክሩ",
+    invalid: "እባክዎ አስፈላጊውን መረጃ በትክክል ይሙሉ", noDepartment: "የተመደቡበት መምሪያ የለም", noRecipients: "ተቀባይ አልተገኘም", queued: "ለማመሳሰል ተሰልፏል", failed: "ለውጡ አልተቀመጠም፤ እንደገና ይሞክሩ",
     readers: "ያነበቡ", taskDetail: "የተግባር ዝርዝር", announcementDetail: "የማስታወቂያ ዝርዝር", author: "አዘጋጅ", postedOn: "የተለጠፈበት ቀን", contact: "የግንኙነት መረጃ", classInfo: "የክፍል መረጃ", guardian: "አሳዳጊ", address: "አድራሻ", published: "የታተሙ መዝሙሮች", none: "የለም"
   },
   detail: { title: "ዝርዝር መረጃ", hint: "ሙሉ መረጃና የሚገኙ እርምጃዎች", open: "ዝርዝሩን ክፈት" },
@@ -50,6 +55,9 @@ export const common = {
     phone: "ስልክ",
     email: "ኢሜይል",
     date: "ቀን",
+    month: "ወር",
+    year: "ዓመት",
+    ethiopianYear: "ዓ.ም",
     status: "ሁኔታ",
     description: "መግለጫ",
     amount: "መጠን",
@@ -113,6 +121,7 @@ export const common = {
     asset_head: "የንብረት ክፍል ኃላፊ",
     mezmur_head: "የመዝሙር ክፍል ኃላፊ",
     arts_head: "የኪነ-ጥበብ ክፍል ኃላፊ",
+    development_head: "የልማት ክፍል ኃላፊ",
     department_member: "የክፍል አባል",
 
     manager: "የሰንበት ትምህርት ቤቱ ሰብሳቢ",
@@ -134,6 +143,7 @@ export const common = {
     asset_head: "የንብረት ክፍል ኃላፊ",
     mezmur_head: "የመዝሙር ክፍል ኃላፊ",
     arts_head: "የኪነ-ጥበብ ክፍል ኃላፊ",
+    development_head: "የልማት ክፍል ኃላፊ",
     department_member: "የክፍል አባል",
 
     manager: "የትምህርት ቤት ሥራ አስኪያጅ",
@@ -180,6 +190,7 @@ export const common = {
       operations: "ፋይናንስና ንብረት",
       community: "ክፍሎችና አገልግሎቶች",
       system: "አስተዳደር",
+      department: "የክፍል አስተዳደር",
     },
   },
   shell: {
@@ -266,8 +277,10 @@ export const common = {
   status: {
     active: "ንቁ",
     inactive: "ንቁ ያልሆነ",
+    archived: "በማህደር የተቀመጠ",
     transferred: "የተዛወረ",
     graduated: "የተመረቀ",
+    withdrawn: "የወጣ",
     planned: "የታቀደ",
     closed: "የተዘጋ",
     present: "ተገኝቷል",

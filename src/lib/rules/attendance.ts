@@ -1,14 +1,59 @@
-import type { AttendanceSession, AttendanceStatus } from "@/types/models";
+import type { AttendanceSession, AttendanceSource, AttendanceStatus, LessonSchedule, Role, SchoolClass, Student, Weekday } from "@/types/models";
+
+const WEEKDAYS: Weekday[] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+/** Dynamic attendance choices come only from this school's configured lessons on the selected date. */
+export function attendanceScheduleOptions(
+  lessons: readonly LessonSchedule[],
+  classId: string,
+  academicYearId: string,
+  date: string,
+  source: AttendanceSource,
+): LessonSchedule[] {
+  const parsed = new Date(`${date}T12:00:00Z`);
+  const day = Number.isNaN(parsed.getTime()) ? undefined : WEEKDAYS[parsed.getUTCDay()];
+  if (!day || !academicYearId) return [];
+  return lessons
+    .filter((lesson) => lesson.academicYearId === academicYearId && lesson.day === day && (source === "membership" || lesson.classId === classId))
+    .sort((a, b) => a.start.localeCompare(b.start) || a.classId.localeCompare(b.classId));
+}
+
+/** Stored display name; scheduleId remains the stable identity for validation and idempotent replay. */
+export function attendanceSessionName(lesson: LessonSchedule, classes: readonly SchoolClass[], includeClass: boolean): string {
+  const time = `${lesson.start}–${lesson.end}`;
+  if (!includeClass) return `${lesson.subject} · ${time}`;
+  const className = classes.find((c) => c.id === lesson.classId)?.name ?? lesson.classId;
+  return `${className} · ${lesson.subject} · ${time}`;
+}
+
+/** Unstamped legacy class sessions belong to teachers, never general membership history. */
+export function attendanceSource(session: Pick<AttendanceSession, "source" | "recordedByRole">): AttendanceSource {
+  return session.source ?? (session.recordedByRole === "membership_head" ? "membership" : "teacher");
+}
+
+export function attendanceForRole(sessions: AttendanceSession[], role: Role | undefined, stream?: AttendanceSource): AttendanceSession[] {
+  const source = role === "membership_head" ? "membership" : role === "teacher" ? "teacher" : stream;
+  return source ? sessions.filter(s => attendanceSource(s) === source) : sessions;
+}
+
+export function attendanceRoster(students: Student[], classes: SchoolClass[], group: string, yearId: string, source: AttendanceSource): Student[] {
+  return students.filter(st => st.status === "active" && (source === "membership"
+    ? group === "membership:all" || (group.startsWith("division:")
+      ? st.division_id === group.slice(9) || classes.some(c => c.id === st.classId && c.division_id === group.slice(9))
+      : st.classId === group)
+    : st.enrollments.some(e => e.classId === group && e.academicYearId === yearId && e.status === "enrolled")));
+}
 
 /** Only one session per class + academic year + date + session name. */
 export function findSessionConflict(
   sessions: AttendanceSession[],
-  key: Pick<AttendanceSession, "classId" | "academicYearId" | "date" | "sessionName">,
+  key: Pick<AttendanceSession, "classId" | "academicYearId" | "date" | "sessionName" | "source">,
   ignoreId?: string,
 ): AttendanceSession | undefined {
   return sessions.find(
     (s) =>
       s.id !== ignoreId &&
+      attendanceSource(s) === attendanceSource(key) &&
       s.classId === key.classId &&
       s.academicYearId === key.academicYearId &&
       s.date === key.date &&

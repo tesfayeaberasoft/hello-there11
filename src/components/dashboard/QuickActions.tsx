@@ -2,20 +2,20 @@ import { useMemo } from "react";
 import { t } from "@/i18n";
 import { useDb } from "@/stores/db";
 import { useCurrentUser } from "@/hooks/use-session";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/common/AdaptiveDialog";
+import { Dialog, SafeDialogContent, DialogBody, DialogFooter, DialogHeader, DialogTitle, DialogDescription, safeDialog } from "@/components/common/AdaptiveDialog";
 import { DetailGrid } from "@/components/common/DetailGrid";
 import { DateText } from "@/components/common/DateText";
 import { EmptyState } from "@/components/common/EmptyState";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { StudentsPage } from "@/components/students/StudentsPage";
-import { AdminPage } from "@/components/admin/AdminPage";
 import { EventsPage } from "@/components/events/EventsPage";
 import { AnnouncementsPage } from "@/components/announcements/AnnouncementsPage";
 import { TasksPage } from "@/components/tasks/TasksPage";
 import { FinancePage } from "@/components/finance/FinancePage";
 import { AssetsPage } from "@/components/assets/AssetsPage";
 import { AttendancePage } from "@/components/attendance/AttendancePage";
+import { TeacherWorkspace } from "@/components/education/TeacherWorkspace";
 import { DevelopmentPage } from "@/components/development/DevelopmentPage";
 import { MezmurPage } from "@/components/mezmur/MezmurPage";
 import { studentSummary } from "@/lib/rules/attendance";
@@ -32,13 +32,13 @@ export function QuickHost({ action, title, onDone, onSwitch }: { action: string;
   const base = action.split(":")[0];
   switch (base) {
     case "student": return <StudentsPage quick={quick} />;
-    case "user": return <AdminPage quick={quick} />;
     case "event": return <EventsPage quick={quick} />;
     case "announcement": return <AnnouncementsPage quick={quick} />;
     case "task": return <TasksPage quick={quick} />;
     case "Income": case "Expense": case "transfer": return <FinancePage quick={quick} />;
     case "add": case "issue": case "returnPick": case "schedule": return <AssetsPage quick={quick} />;
     case "record": return <AttendancePage quick={quick} />;
+    case "scores": return <TeacherWorkspace quick={quick} />;
     case "project": case "progress": return <DevelopmentPage quick={quick} />;
     case "mezmur": case "practice": case "browse": return <MezmurPage quick={quick} />;
     case "myProfile": return <MyProfile onDone={onDone} />;
@@ -51,10 +51,11 @@ export function QuickHost({ action, title, onDone, onSwitch }: { action: string;
 function Shell({ title, hint, onDone, children }: { title: string; hint: string; onDone: () => void; children: React.ReactNode }) {
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onDone(); }}>
-      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto">
-        <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{hint}</DialogDescription></DialogHeader>
-        <div className="min-w-0 space-y-5">{children}</div>
-      </DialogContent>
+      <SafeDialogContent>
+        <DialogHeader className={safeDialog.header}><DialogTitle>{title}</DialogTitle><DialogDescription>{hint}</DialogDescription></DialogHeader>
+        <DialogBody className="space-y-5">{children}</DialogBody>
+        <DialogFooter className={safeDialog.footer}><Button variant="outline" onClick={onDone}>{t.actions.close}</Button></DialogFooter>
+      </SafeDialogContent>
     </Dialog>
   );
 }
@@ -94,7 +95,7 @@ function MyAttendance({ onDone }: { onDone: () => void }) {
         <h3 className="text-sm font-semibold text-navy">{d.recentSessions}</h3>
         {recent.length ? (
           <ul className="space-y-2">
-            {recent.map((s) => { const r = s.records.find((x) => x.studentId === id)!; return (
+            {recent.map((s) => { const r = s.records.find((x) => x.studentId === id); if (!r) return null; return (
               <li key={s.id} className="flex min-w-0 items-center gap-3 rounded-xl border p-3">
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-navy"><DateText iso={s.date} /></span><span className="block truncate text-xs text-muted-foreground">{s.sessionName}</span></span>
                 <StatusBadge status={r.status} label={at[r.status]} />

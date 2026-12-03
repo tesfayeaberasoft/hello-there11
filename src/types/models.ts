@@ -1,7 +1,7 @@
 export type OrganizationalRole =
   | "system_admin" | "school_manager" | "membership_head" | "education_head"
   | "communication_head" | "secretary" | "finance_head" | "asset_head"
-  | "mezmur_head" | "arts_head" | "department_member" | "teacher" | "student";
+  | "mezmur_head" | "arts_head" | "development_head" | "teacher" | "student";
 
 /** Legacy IDs remain valid so saved accounts and credentials do not change. */
 export type Role = OrganizationalRole
@@ -11,7 +11,8 @@ export type Role = OrganizationalRole
   | "teacher"
   | "development"
   | "mezmur"
-  | "student";
+  | "student"
+  | "department_member";
 
 export interface User {
   id: string;
@@ -35,6 +36,8 @@ export interface User {
   schoolSlug?: string;
   /** On-device prototype credential; seeded sample accounts fall back to the demo password. */
   password?: string;
+  /** Account created for a newly registered teacher; the chairperson still has to set username and password. */
+  credentialsPending?: boolean;
   createdAt: string;
 }
 
@@ -47,8 +50,12 @@ export interface AcademicYear {
   status: AcademicYearStatus;
 }
 
+export interface ClassLevel { id: string; name: string; }
+
 export interface SchoolClass {
   id: string;
+  /** Optional sub-levels the chairperson adds inside the class (e.g. ሀ / ለ). */
+  sublevels?: ClassLevel[];
   name: string;
   level: string;
   division_id?: string;
@@ -61,7 +68,7 @@ export interface SchoolClass {
 }
 
 export type Gender = "M" | "F";
-export type StudentStatus = "active" | "inactive" | "transferred" | "graduated";
+export type StudentStatus = "active" | "inactive" | "archived" | "transferred" | "graduated" | "withdrawn";
 export type EnrollmentStatus = "enrolled" | "promoted" | "repeated" | "graduated";
 
 export interface Enrollment {
@@ -76,6 +83,7 @@ export interface Student {
   division_id?: string;
   level_id?: string;
   id: string;
+  personId?: string;
   code: string;
   /** Login username (የመግቢያ ስም), unique within the school. */
   username?: string;
@@ -84,6 +92,9 @@ export interface Student {
   tenantId?: string;
   schoolSlug?: string;
   fullName: string;
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
   christianName: string;
   gender: Gender;
   birthDate: string;
@@ -92,6 +103,8 @@ export interface Student {
   guardianName: string;
   guardianPhone: string;
   guardianRelation: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
   photoConsent: boolean;
   photoUrl?: string;
   classId: string;
@@ -102,9 +115,11 @@ export interface Student {
 }
 
 export type AttendanceStatus = "present" | "absent" | "late";
+export type AttendanceSource = "membership" | "teacher";
 export interface AttendanceRecord {
   studentId: string;
   status: AttendanceStatus;
+  source?: AttendanceSource;
 }
 export interface AttendanceSession {
   id: string;
@@ -112,7 +127,11 @@ export interface AttendanceSession {
   academicYearId: string;
   date: string;
   sessionName: string;
+  /** Tenant-owned lesson slot used to record this session. */
+  scheduleId?: string;
   recordedBy: string;
+  source?: AttendanceSource;
+  recordedByRole?: Role;
   createdAt: string;
   clientUuid?: string;
   records: AttendanceRecord[];
@@ -268,6 +287,7 @@ export interface DepartmentMember {
 export type ProjectStatus = "planned" | "active" | "completed" | "on_hold";
 export interface DevProject {
   id: string;
+  tenant_id?: string;
   title: string;
   description: string;
   goal: string;
@@ -282,6 +302,7 @@ export interface DevProject {
 
 export interface ProgressReport {
   id: string;
+  tenant_id?: string;
   projectId: string;
   date: string;
   progress: number;
@@ -351,9 +372,11 @@ export interface Task {
   createdAt: string;
 }
 
-export type AnnouncementTargetType = "all" | "role" | "class" | "department";
+export type AnnouncementTargetType = "all" | "role" | "class" | "department" | "user";
 export interface Announcement {
   id: string;
+  tenant_id?: string;
+  schoolSlug?: string;
   title: string;
   body: string;
   priority: "normal" | "urgent";
@@ -362,6 +385,8 @@ export interface Announcement {
   authorId: string;
   authorName: string;
   departmentId?: string;
+  /** Arts event that generated this announcement, used to avoid notifying a participant twice. */
+  eventId?: string;
   createdAt: string;
   readBy: string[];
 }
@@ -395,6 +420,7 @@ export interface AuditLog {
 export interface SystemSettings {
   schoolName: string;
   expenseThreshold: number;
+  /** Deprecated fixed labels kept only for upgrading older saved data; new attendance uses lessonSchedules. */
   sessionNames: string[];
   defaultCalendar: "et" | "gc";
   defaultLanguage: "am" | "om" | "en";
@@ -404,7 +430,7 @@ export interface SystemSettings {
   acknowledgedExpenseIds: string[];
 }
 
-export type SyncKind = "attendance" | "task_update" | "asset_issue" | "asset_return" | "finance_payment" | "phase3_save" | "phase3_read";
+export type SyncKind = "attendance" | "attendance_correct" | "organization_save" | "task_update" | "asset_issue" | "asset_return" | "finance_payment" | "phase3_save" | "phase3_read" | "announcement_save" | "class_save" | "assessment_save" | "score_publish" | "schedule_save" | "schedule_remove" | "member_archive" | "member_reactivate" | "membership_document_upload" | "membership_document_archive" | "leadership_assign" | "leadership_transfer" | "leadership_end" | "leadership_policy_save" | "leadership_position_save" | "leadership_account_status" | "leadership_profile_update" | "leadership_password_reset";
 export type SyncStatus = "pending" | "syncing" | "error" | "conflict" | "synced";
 export interface SyncItem {
   clientUuid: string;
@@ -445,6 +471,8 @@ export interface Teacher {
   gender: Gender;
   status: TeacherStatus;
   classIds: string[];
+  /** Optional "classId:levelId" picks; a class without picks covers all its levels. */
+  levelKeys?: string[];
   /** Linked sign-in account (users[].id), optional. */
   userId?: string;
   joinDate: string;
@@ -479,12 +507,17 @@ export interface Assessment {
   academicYearId: string;
   classId: string;
   studentId: string;
+  /** Optional level inside the class. */
+  level_id?: string;
   subject: string;
   /** Continuous assessment, out of 40. */
   coursework: number;
   /** Final exam, out of 60. */
   exam: number;
+  /** Optional teacher-defined assessment items with custom point values; when present they replace the 40/60 split. */
+  items?: AssessmentItem[];
 }
+export interface AssessmentItem { id: string; label: string; score: number; max: number }
 export interface RoleHolder {
   id: string;
   tenant_id: string;
@@ -493,5 +526,12 @@ export interface RoleHolder {
   roleTitle: string;
   meetingsHeld: number;
   meetingsAttended: number;
+  /** Assignment start date; the student's own account and academic records never change. */
   since: string;
+  expectedEndDate?: string;
+  /** Set when the term ends, a transfer happens or the holder is removed; history is kept. */
+  endDate?: string;
+  /** Missing on legacy rows, which count as active. */
+  status?: LeadershipStatus;
 }
+export type LeadershipStatus = "active" | "completed" | "transferred" | "removed";

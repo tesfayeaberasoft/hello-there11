@@ -5,24 +5,25 @@ import { Field } from '@/components/common/Field';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/common/AdaptiveDialog';
+import { Dialog, DialogContent, SafeDialogContent, DialogBody, DialogFooter, safeDialog, DialogHeader, DialogTitle, DialogDescription } from '@/components/common/AdaptiveDialog';
 import { finance as f } from '@/i18n/am/finance';
 import { t } from '@/i18n';
 import { admin } from '@/i18n/am/admin';
 import { community } from '@/i18n/am/community';
 import { cn } from '@/lib/utils';
+import { DateField } from '@/components/common/DateField';
 
-export const selectClass = 'tap min-h-11 w-full min-w-0 rounded-xl border border-input bg-card px-3 text-sm transition-colors focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+export const selectClass = 'tap min-h-11 w-full min-w-0 truncate rounded-xl border border-input bg-card px-3 pr-10 text-sm transition-colors focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
 
-export function Text({label, value, onChange, type='text', required=false, min, step}: {label:string;value:string;onChange:(v:string)=>void;type?:string;required?:boolean;min?:number;step?:string}) { const id=useId(); return <Field label={label} htmlFor={id}><Input id={id} className="tap min-h-11" value={value} onChange={e=>onChange(e.target.value)} type={type} required={required} {...(min===undefined?{}:{min})} {...(step===undefined?{}:{step})}/></Field>; }
+export function Text({label, value, onChange, type='text', required=false, min, step}: {label:string;value:string;onChange:(v:string)=>void;type?:string;required?:boolean;min?:number;step?:string}) { const id=useId(); return <Field label={label} {...(type==='date'?{}:{htmlFor:id})}>{type==='date'?<DateField id={id} value={value} onChange={onChange} optional={!required}/>:<Input id={id} className="tap min-h-11" value={value} onChange={e=>onChange(e.target.value)} type={type} required={required} {...(min===undefined?{}:{min})} {...(step===undefined?{}:{step})}/>}</Field>; }
 export function Pick({label,value,onChange,options,optional=false}: {label:string;value:string;onChange:(v:string)=>void;options:readonly {id:string;name:string}[];optional?:boolean}) {const id=useId();return <Field label={label} htmlFor={id}><select id={id} className={selectClass} value={value} onChange={e=>onChange(e.target.value)} required={!optional}><option value="">{optional?f.all:f.choose}</option>{options.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></Field>;}
 export function Action({children,onClick,disabled=false}: {children:ReactNode;onClick:()=>void;disabled?:boolean}) {return <Button type="button" variant="outline" className="tap min-h-11 whitespace-normal" onClick={onClick} disabled={disabled}>{children}</Button>;}
 
 /** Create/edit form: centered modal on tablet/desktop, bottom sheet on phones. */
 export function Editor({title,close,submit,busy,children}: {title:string;close:()=>void;submit:()=>Promise<void>|void;busy:boolean;children:ReactNode}) {
- return <Dialog open onOpenChange={v=>{if(!v&&!busy)close();}}><DialogContent className="flex max-h-[90vh] w-[calc(100%-2rem)] max-w-xl flex-col gap-0 overflow-hidden p-0"><DialogHeader className="shrink-0 border-b px-5 py-4 text-left"><DialogTitle>{title}</DialogTitle><DialogDescription>{f.formHint}</DialogDescription></DialogHeader>
- <form className="flex min-h-0 flex-1 flex-col" onSubmit={e=>{e.preventDefault();if(!busy)void submit();}}><div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">{children}</div>
- <div className="flex shrink-0 gap-2 border-t bg-card px-5 py-3 md:justify-end"><Button type="button" variant="outline" className="tap min-h-11 flex-1 md:flex-none" disabled={busy} onClick={close}>{f.cancel}</Button><Button className="tap min-h-11 flex-1 md:flex-none" disabled={busy}>{busy?f.saving:f.save}</Button></div></form></DialogContent></Dialog>;
+ return <Dialog open onOpenChange={v=>{if(!v&&!busy)close();}}><SafeDialogContent><DialogHeader className={safeDialog.header}><DialogTitle>{title}</DialogTitle><DialogDescription>{f.formHint}</DialogDescription></DialogHeader>
+ <form className="flex min-h-0 flex-1 flex-col" onSubmit={e=>{e.preventDefault();if(!busy)void submit();}}><DialogBody className="space-y-4">{children}</DialogBody>
+ <DialogFooter className={safeDialog.footer}><Button type="button" variant="outline" className="tap min-h-11 flex-1 md:flex-none" disabled={busy} onClick={close}>{f.cancel}</Button><Button className="tap min-h-11 flex-1 md:flex-none" disabled={busy}>{busy?f.saving:f.save}</Button></DialogFooter></form></SafeDialogContent></Dialog>;
 }
 
 /** Active/idle styles for module tab pills (horizontal scroll on phones). */

@@ -1,5 +1,82 @@
 # SSMS Roadmap
 
+## Current request: department-specific sidebar and operational access
+- [ ] Replace generic leadership links with all assigned-department operational sections
+- [ ] Preserve student identity and enforce active assignment plus tenant scope
+- [ ] Add navigation/access regressions and run the full suite
+- [ ] Verify department navigation/actions at 390/768/1440px, inspect automatic compilation and commit
+
+## Current request: final verification, responsive checks and clean commit
+- [x] Inspect Git status and diff for unintended changes (clean starting tree)
+- [x] Run the complete regression suite (306/306) and inspect automatic compilation (build OK)
+- [x] Verify signed-in dashboards, dialogs and Ethiopian date input at 390/768/1440px
+- [x] Record verification results and existing Laravel adapter readiness in VERIFICATION.md
+- [ ] Confirm separate TypeScript/production-build success (awaiting platform automatic results; manual commands prohibited)
+- [x] Commit the focused verification changes (349dad3)
+
+## Current request: finalization after 297 passing tests
+- [x] Establish clean Git and 297-test baseline; inspect automatic checks
+- [ ] Close scoped queue race/replay gaps and add regression tests
+- [ ] Finish shared Ethiopian date-picker localization and responsive sizing
+- [ ] Verify real signed-in flows at 390/768/1440px, run full tests, inspect automatic checks and commit
+
+## Current request: resume exact state and complete SSMS verification
+- [ ] Fix the reported department-workspace import error and inspect automatic compilation
+- [ ] Audit and finish student leadership operational access, five lifecycle cases, and stacked leader action dialogs
+- [ ] Audit Amharic/calendar, documents/exports, tenant isolation and offline regressions
+- [ ] Run all tests and signed-in 390/768/1440px flows; record verified outcomes and commit
+
+## Current request: student dashboard cleanup and operational department access
+- [ ] Remove student summary card without changing profile access
+- [ ] Open existing operational tools for active, tenant-scoped department assignments without changing student identity
+- [ ] Add access regressions, run full tests, inspect automatic checks, verify signed-in desktop/phone flows, and commit
+
+## Current request: teacher row-click score editing
+- [x] Remove row actions and open the existing Amharic score editor directly from score rows/cards
+- [ ] Verify dialog corrections, cancellation, offline persistence, isolation, full tests and automatic checks; commit
+
+## Current request: student hero button polish
+- [x] Align published-results action with the hero actions and verify desktop/mobile wrapping and dialog (1440, 768, 390, 320px; reload/reopen)
+- [x] Run full Vitest, inspect automatic typecheck/build checks, and commit the focused changes
+
+## Current request: multi-subject results and batch publication
+- [ ] Add additional multi-subject averages/ranks without changing per-subject scores
+- [ ] Publish verified class/level snapshots through the tenant-owned offline pipeline
+- [ ] Show only published personal results in a viewport-safe student dashboard dialog
+- [ ] Add regressions, run full tests, inspect automatic checks, and verify the signed-in flow
+
+## Current request: five-point teacher, education and credentials workflow
+- [ ] Remove teacher timetable view and verify schedules inside assigned-class details
+- [ ] Verify editable offline scores, student search, and flexible assessment points
+- [ ] Restrict teacher/class/schedule assignments to education heads
+- [ ] Verify pending teacher accounts and chairperson-only tenant-scoped credentials
+- [ ] Add rule regressions, run full tests, inspect automatic checks, and verify desktop/phone flows
+
+## Current request: SSMS v1.2 completion directive
+- [ ] Add teacher-only assigned-schedule and offline score-entry workspace; make education-head scores read-only
+- [ ] Remove teacher student-list navigation and direct page access
+- [ ] Replace fixed attendance/settings slots with tenant-owned dynamic lesson schedules and offline updates
+- [ ] Add regressions; run full Vitest, typecheck, production build, and signed-in viewport checks
+
+## Current request: local report initialization and filters
+- [ ] Complete deterministic demo report samples without changing real-school records
+- [ ] Normalize date filters and add safe empty-state recovery
+- [ ] Run full regression suite, inspect automatic checks, and verify fresh local sign-in/reports/reload
+
+## Current request: Phase 4 reports and exports
+- [x] Implement tenant/role-scoped department reports and accurate period/class/level/status filters
+- [x] Add genuine XLSX and Amharic print-to-PDF exports with department workspace actions
+- [x] Add regressions, run full tests, inspect automatic build/typecheck and verify signed-in desktop/mobile offline exports
+
+## Current request: architectural and domain workflows
+- [ ] Resume completion directive: finish remaining modal/dynamic form gaps and add regression coverage
+- [ ] Standardize dashboard navigation labels across roles
+- [ ] Membership attendance recording and source-isolated history
+- [ ] Open every dashboard quick action in place
+- [ ] Chairperson oversight of both attendance streams
+- [ ] Custom divisions with optional levels and dynamic assignments
+- [ ] Offline mutation regressions, full tests and signed-in viewport verification
+
 ## v1.2 Phase 3
 - [ ] Independent Mezmur and Arts dashboards, records, practices and media
 - [ ] Targeted and scheduled communication workspace

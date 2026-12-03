@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ChevronsLeft, ChevronsRight, CloudOff, LayoutGrid, LogOut, RefreshCw, X } from "lucide-react";
+import { ArrowLeft, ChevronsLeft, ChevronsRight, CloudOff, LayoutGrid, LogOut, RefreshCw, X } from "lucide-react";
 import { Drawer as Vaul } from "vaul";
 import { toast } from "sonner";
 import { SchoolLogo } from "@/components/brand/SchoolLogo";
@@ -8,7 +8,9 @@ import { NotificationBell } from "./NotificationBell";
 import { SyncDrawer } from "./SyncDrawer";
 import { UserMenu, useAskLogout } from "./UserMenu";
 import { UserAvatar } from "@/components/common/UserAvatar";
-import { NAV, homeNavPath, navFor, primaryNavFor, type NavItem } from "./nav-config";
+import { NAV, homeNavPath, leadershipNavFor, navFor, primaryNavFor, type NavItem } from "./nav-config";
+import { useMyLeadership } from "@/components/leadership/use-my-leadership";
+import { useDb } from "@/stores/db";
 import { useCurrentUser } from "@/hooks/use-session";
 import { useOnline } from "@/hooks/use-online";
 import { unsyncedCount, useSyncQueue } from "@/lib/sync-queue";
@@ -34,14 +36,14 @@ function useActive() {
     const p = scope(to);
     const onPath = pathname === p || pathname.startsWith(`${p}/`);
     if (!onPath) return false;
-    if (!["/membership","/education","/mezmur","/arts","/communication","/secretary"].includes(to)) return true;
+    if (!["/membership","/education","/mezmur","/arts","/communication","/secretary","/department"].includes(to)) return true;
     // Department sections share one page; tell them apart by ?tab= (no tab = department home).
     return (itemTab ?? "") === (typeof tab === "string" ? tab : "");
   };
 }
 
 /** `?tab=` for department-section links; other links keep a clean URL. */
-const linkSearch = (item: NavItem) => (item.tab ? { tab: item.tab } : {}) as never;
+const linkSearch = (item: NavItem) => ({ ...(item.dept ? { d: item.dept } : {}), ...(item.tab ? { tab: item.tab } : {}) }) as never;
 
 /** Sidebar links. "auto" = icon rail on tablet, full labels on desktop (unless collapsed). */
 function SidebarLinks({ items, collapsed }: { items: NavItem[]; collapsed: boolean }) {
@@ -189,8 +191,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [syncOpen, setSyncOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const isActive = useActive();
-  const items = navFor(user?.role);
-  const primary = primaryNavFor(user?.role);
+  const { active: assignments } = useMyLeadership();
+  const departments = useDb((s) => s.departments);
+  const shellSearch: Record<string, unknown> = useRouterState({ select: (s) => s.location.search });
+  const chosenDept = typeof shellSearch["d"] === "string" ? shellSearch["d"] : undefined;
+  const pathname = useRouterState({ select: s => s.location.pathname });
+  const inDepartment = pathname === scope('/department');
+  const selectedAssignment = chosenDept ? assignments.find(h => h.departmentId === chosenDept) : assignments[0];
+  const departmentItems = leadershipNavFor(selectedAssignment, departments);
+  const backToStudent: NavItem = { key: 'ld-back', to: '/dashboard', label: t.studentLeadership.backToStudent,
+    short: t.nav.dashboard, icon: ArrowLeft, perm: 'dashboard.view', accent: 'brand', group: 'main' };
+  // Department management appears only while the student holds an active assignment.
+  const items = inDepartment && user?.role === 'student' ? [...departmentItems, backToStudent] : [...navFor(user?.role), ...departmentItems];
+  const primary = inDepartment && user?.role === 'student' ? [...departmentItems.slice(0, 3), backToStudent] : primaryNavFor(user?.role);
   const signOut = useAskLogout();
   const wide = !collapsed;
 

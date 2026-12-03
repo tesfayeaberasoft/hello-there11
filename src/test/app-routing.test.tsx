@@ -25,4 +25,9 @@ describe("App routing", () => {
     expect(management).toBe("/$schoolSlug/_authed/mezmur");
     expect(library).not.toBe(management);
   });
+
+  it("registers the Chairperson-only leadership workspace as a separate route", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/baja/leadership").at(-1)?.routeId).toBe("/$schoolSlug/_authed/leadership");
+  });
 });
