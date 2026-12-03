@@ -85,6 +85,8 @@ describe('student operational writes through the scoped queue', () => {
   it('saves an assigned communication announcement offline without changing the saved student role', async () => {
     const record = { ...emptyRecord('message', tenant.id, 'student-message'), title: 'የክፍል መልዕክት', body: 'መልዕክት' };
     expect(await submitOrQueue({ kind: 'phase3_save', data: { record } }, record.title)).toMatchObject({ ok: true, queued: true });
+    // Callers apply queued saves locally (RecordEditor/RecordDetail); mirror that here.
+    expect(useDb.getState().savePhase3(record).ok).toBe(true);
     expect(useDb.getState().phase3Records.find(r => r.id === record.id)?.tenant_id).toBe(tenant.id);
     expect(useSyncQueue.getState().items[0]).toMatchObject({ tenant_id: tenant.id, school_slug: tenant.slug, user_id: user.id });
     expect(useDb.getState().users.find(u => u.id === user.id)?.role).toBe('student');
