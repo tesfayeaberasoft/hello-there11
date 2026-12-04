@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 import { leadershipNavFor } from '@/components/layout/nav-config';
+import { departmentNavActive, developmentView } from '@/lib/rules/department-navigation';
 import { departmentWorkspaceActor, workspaceAssignments, DEPARTMENT_ROLES } from '@/lib/rules/department-workspace';
 import { can, type Permission } from '@/lib/permissions';
 import { emptyRecord } from '@/lib/rules/phase3';
@@ -25,25 +26,51 @@ const cases: Array<[DepartmentKey, string[], Permission]> = [
   ['education', ['', 'teachers', 'timetable', 'attendance', 'scores', 'department-report'], 'education.manage'],
   ['finance', ['overview', 'ledger', 'transfers', 'contributions', 'reconciliation', 'review', 'department-report'], 'finance.record'],
   ['assets', ['inventory', 'categories', 'issues', 'maintenance', 'allocations', 'history', 'department-report'], 'assets.manage'],
-  ['development', ['', '', 'department-report'], 'development.manage'],
-  ['mezmur', ['', 'songs', 'practices', 'media', 'department-report'], 'mezmur.manage'],
-  ['arts', ['', 'programs', 'rehearsals', 'completed', 'department-report'], 'arts.manage'],
-  ['communication', ['', 'announcements', 'scheduled', 'history', 'department-report'], 'communication.manage'],
+  ['development', ['', 'projects', '', 'department-report'], 'development.manage'],
+  ['mezmur', ['', 'songs', 'practices', 'media', '', 'department-report'], 'mezmur.manage'],
+  ['arts', ['', 'programs', 'rehearsals', 'completed', '', 'department-report'], 'arts.manage'],
+  ['communication', ['', 'announcements', 'scheduled', 'history', '', 'department-report'], 'communication.manage'],
   ['secretary', ['', 'meetings', 'minutes', 'documents', 'members', 'department-report'], 'secretary.manage'],
 ];
 
 describe('assigned department operational capabilities', () => {
+  it('selects only Development home and renders its dashboard with no tab', () => {
+    const nav = leadershipNavFor(holder('development'), [department('development')], today);
+    expect(nav.filter(item => item.to === '/department' && departmentNavActive(item.tab, undefined, item.dept, 'dept-development')).map(item => item.key)).toEqual(['ld-dashboard']);
+    expect(developmentView(undefined)).toBe('dashboard');
+  });
+  it('selects only Development projects and renders its operational view with manage access', () => {
+    const dept = department('development');
+    const nav = leadershipNavFor(holder('development'), [dept], today);
+    expect(nav.filter(item => item.to === '/department' && departmentNavActive(item.tab, 'projects', item.dept, dept.id)).map(item => item.key)).toEqual(['ld-development']);
+    expect(developmentView('projects')).toBe('projects');
+    expect(can(departmentWorkspaceActor(user, [holder('development')], [dept], tenant, today, dept.id)?.role, 'development.manage')).toBe(true);
+  });
+  it('never highlights a link belonging to a different selected department', () => {
+    expect(departmentNavActive('projects', 'projects', 'dept-development', 'dept-other')).toBe(false);
+  });
   it.each(cases)('%s exposes all its operational destinations under the selected department', (key, tabs, permission) => {
     const dept = department(key), assignment = holder(key);
     const nav = leadershipNavFor(assignment, [dept], today);
     expect(nav.map(item => item.tab ?? '')).toEqual(tabs);
-    expect(nav.every(item => item.to === '/department' && item.dept === dept.id)).toBe(true);
+    expect(nav.filter(item => item.key !== 'ld-announcements').every(item => item.to === '/department' && item.dept === dept.id)).toBe(true);
     expect(nav.map(item => item.key)).not.toEqual(expect.arrayContaining(['ld-members','ld-tasks','ld-schedule','ld-reports','ld-history']));
     const actor = departmentWorkspaceActor(user, [assignment], [dept], tenant, today, dept.id);
     expect(actor?.role).toBe(DEPARTMENT_ROLES[key]);
     expect(can(actor?.role, permission)).toBe(true);
     expect(user.role).toBe('student');
     expect(actor?.studentId).toBe('s-1');
+  });
+  it.each(['communication', 'arts', 'mezmur', 'development'] as const)('adds announcements under department management for the %s head', key => {
+    const dept = department(key);
+    const item = leadershipNavFor(holder(key), [dept], today).find(nav => nav.key === 'ld-announcements');
+    expect(item).toMatchObject({ to: '/announcements', dept: dept.id, group: 'department', label: 'ማስታወቂያዎች' });
+  });
+  it('grants Development publishing while withholding announcements from unrelated departments', () => {
+    expect(can('development_head', 'announcements.create_department')).toBe(true);
+    expect(can('development', 'announcements.create_department')).toBe(true);
+    const membership = department('membership');
+    expect(leadershipNavFor(holder('membership'), [membership], today).some(nav => nav.key === 'ld-announcements')).toBe(false);
   });
   it('rejects ended assignments rather than offering another department', () => {
     const dept = department('communication'), assignment = { ...holder('communication'), status: 'completed' as const };

@@ -12,7 +12,7 @@ export function announcementRecipientCategories(canPublishAll: boolean): Recipie
 export function searchScopedStudents(students: readonly Student[], tenantId: string, schoolSlug: string, query: string): Student[] {
   const q = query.trim().toLowerCase();
   return students.filter(s => s.status === "active" && s.tenantId === tenantId && (!s.schoolSlug || s.schoolSlug === schoolSlug)
-    && (!q || s.fullName.toLowerCase().includes(q) || s.code.toLowerCase().includes(q) || (s.username ?? "").toLowerCase().includes(q)));
+    && (!q || s.fullName.toLowerCase().includes(q) || (s.code ?? "").toLowerCase().includes(q) || (s.username ?? "").toLowerCase().includes(q)));
 }
 
 export function announcementTargetsUser(
@@ -51,6 +51,34 @@ export function announcementTargetsUser(
       return announcement.targetIds.some((id) => classIds.has(id));
     }
   }
+}
+
+export type AnnouncementWorkspace = "standard" | "student" | "leadership";
+
+/** Keeps a student leader's student inbox separate from the selected department workspace. */
+export function announcementInWorkspace(
+  announcement: Announcement,
+  user: User,
+  students: Student[],
+  classes: SchoolClass[],
+  tenantId: string,
+  schoolSlug: string,
+  leadership: LeadershipScope,
+  workspace: AnnouncementWorkspace,
+): boolean {
+  if (workspace === "standard") {
+    return announcementVisibleToUser(announcement, user, students, classes, tenantId, schoolSlug, leadership);
+  }
+  if (workspace === "student") {
+    if (announcement.authorId === user.id || announcement.targetType === "department") return false;
+    if (announcement.targetType === "role" && !announcement.targetIds.includes("student")) return false;
+    return announcementVisibleToUser(announcement, user, students, classes, tenantId, schoolSlug, EMPTY_LEADERSHIP_SCOPE);
+  }
+  if (announcement.authorId !== user.id && !["all", "role", "department"].includes(announcement.targetType)) return false;
+  if (announcement.authorId !== user.id && announcement.targetType === "role" && !leadership.roles.some((role) => announcement.targetIds.includes(role))) {
+    return false;
+  }
+  return announcementVisibleToUser(announcement, user, students, classes, tenantId, schoolSlug, leadership);
 }
 
 export function announcementVisibleToUser(

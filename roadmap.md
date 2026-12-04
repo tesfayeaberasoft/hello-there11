@@ -1,5 +1,39 @@
 # SSMS Roadmap
 
+## Current request: student chart, readable reports and dual teacher registration
+- [ ] Remove the student attendance trend without changing other dashboards
+- [ ] Fix shared report filter sizing and verify 390/768/1440px views
+- [ ] Link existing students to teacher responsibilities without duplicate accounts; limit external teachers to their workspace
+- [ ] Run regressions and full tests, inspect automatic checks, verify signed-in flows and commit
+
+## Current request: hide department menus in student view
+- [ ] Show only student navigation until an active leader explicitly opens the department dashboard
+- [ ] Restore department navigation in department mode and hide it again after returning to the student dashboard
+- [ ] Add regressions, run the full suite, verify signed-in 390px/1440px navigation and overflow, and commit
+
+## Current request: separate Development dashboard and projects selection
+- [ ] Give Development projects a distinct URL tab and exclusive navigation selection
+- [ ] Render the existing Development dashboard at department home, retaining scoped operational actions
+- [ ] Run regressions and full tests, inspect automatic checks, verify signed-in 390px/1440px navigation and commit
+
+## Current request: department-head announcement workspaces
+- [ ] Grant announcement publishing to active Communication, Arts, Mezmur and Development student leaders
+- [ ] Separate student-targeted messages from sent and leadership-scoped department messages
+- [ ] Add read/unread controls, preserve tenant isolation and ended-assignment revocation
+- [ ] Add regressions, run the full suite, verify 390px/1440px layouts and commit
+
+## Current request: rerun fixed tests and viewport verification
+- [x] Rerun focused legacy-student/selector regressions (54/54), fix remaining failure, then run full Vitest (327/327)
+- [x] Verify student, department, leadership and announcement pages/forms at 390px/1440px; complete offline recipient save/reload/student readback and mismatched-school rejection
+- [x] Inspect automatic compilation (build OK); record results and Laravel limitations; prepare intended changes for commit
+- [ ] Confirm independent TypeScript/production build results (platform checks only; manual commands prohibited)
+
+## Current request: leadership-aware announcements and department tasks
+- [ ] Wire tenant-scoped student recipient selection into the announcement composer
+- [ ] Include active leadership announcements/tasks and exclude ended assignments
+- [ ] Gate department announcement navigation/composer by active sending permission
+- [ ] Add regressions, run full checks, verify 390px/1440px layouts and dialogs, and commit
+
 ## Current request: department-specific sidebar and operational access
 - [ ] Replace generic leadership links with all assigned-department operational sections
 - [ ] Preserve student identity and enforce active assignment plus tenant scope
@@ -137,6 +171,11 @@
 - [x] Separate all four executive dashboards from single-purpose subviews and compact records
 - [x] Verify in-place creation/detail dialogs at desktop, 375px and 320px
 - [x] Run full regression suite and inspect automatic build/typecheck results
+
+## Current request: full student-teacher experience
+- [ ] Reuse full teacher dashboard, classes, attendance, score entry and shared menus without changing student identity
+- [ ] Revalidate active school/assignment, revoke ended access and provide a clean return to student dashboard
+- [ ] Add regressions, run full tests, inspect automatic checks and verify signed-in 390px/1440px flows
 
 ## Current request: shared navigation and role-menu alignment
 - [x] Separate the shared Mezmur reading library from department management

@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   ArrowRightLeft,
   BarChart3,
   Building2,
@@ -22,8 +23,9 @@ import {
 import { t } from "@/i18n";
 import type { Accent } from "@/lib/accent";
 import { can, type Permission } from "@/lib/permissions";
-import type { Department, Role, RoleHolder } from "@/types/models";
-import { departmentKey, isAssignmentActive } from "@/lib/rules/leadership-assignments";
+import type { Department, Role, RoleHolder, Teacher, User } from "@/types/models";
+import { hasTeachingResponsibility } from '@/lib/rules/teacher-registration';
+import { assignmentPermissions, departmentKey, isAssignmentActive } from "@/lib/rules/leadership-assignments";
 import { DEPARTMENT_ROLES } from "@/lib/rules/department-workspace";
 import { todayIso } from "@/lib/ethiopian-calendar";
 import { presentationKey, type LegacyRole } from "@/lib/rules/roles";
@@ -65,6 +67,7 @@ export interface NavItem {
   tab?: string;
   /** Department a leadership item manages, carried as `?d=`. */
   dept?: string;
+  mode?: 'teacher';
 }
 
 export const NAV: NavItem[] = [
@@ -129,6 +132,15 @@ export const TEACHER_NAV: NavItem[] = [
   { key: "classes", to: "/classes", label: t.nav.classes, short: t.nav.classes, icon: School, perm: "classes.view", accent: "teal", group: "academic" },
   { key: "attendance", to: "/attendance", label: t.nav.attendance, short: t.nav.attendanceShort, icon: ClipboardCheck, perm: "attendance.view", accent: "success", group: "academic" },
 ];
+
+/** Account-aware menus preserve student identity and restrict newly registered external teachers. */
+export function teachingNavFor(user: User | undefined, teachers: readonly Teacher[], tenantId: string | null, slug: string | null, base: NavItem[], inTeaching = false): NavItem[] {
+  const teacherItem: NavItem = { key: 't-workspace', to: '/education', label: t.phase2.education.teacherWorkspace, short: t.phase2.education.teachers, icon: NotebookPen, perm: 'education.view', accent: 'teal', group: 'academic' };
+  if (user?.teacherOnly && user.role === 'teacher') return [teacherItem];
+  if (user?.role !== 'student' || !hasTeachingResponsibility(user, teachers, tenantId, slug)) return base;
+  if (inTeaching) return [...navFor('teacher').map((item): NavItem => ({ ...item, mode: 'teacher' })), backToStudentNav()];
+  return [...base, teacherItem];
+}
 
 export const DEVELOPMENT_NAV: NavItem[] = [
   { key: "dashboard", to: "/dashboard", label: t.nav.dashboard, short: t.nav.dashboard, icon: LayoutDashboard, perm: "dashboard.view", accent: "brand", group: "main" },
@@ -213,7 +225,29 @@ export function leadershipNavFor(assignment: RoleHolder | undefined, departments
     label: index === 0 ? t.studentLeadership.nav.overview : item.label,
     short: index === 0 ? t.studentLeadership.nav.overview : item.label,
     ...(item.to === '/attendance' ? { tab: 'membership-attendance' } : {}),
+    ...(key === 'development' && item.key === 'development' ? { tab: 'projects' } : {}),
   }));
-  return [...mapped, { key: 'ld-report', to: '/department', tab: 'department-report', dept,
+  const announcementItem: NavItem[] = assignmentPermissions(assignment, departments).includes('communication.announcements.manage') ? [{
+    key: 'ld-announcements', to: '/announcements', dept, label: t.nav.announcements, short: t.nav.announcementsShort,
+    icon: Megaphone, perm: 'announcements.create_department', accent: 'orange', group: 'department',
+  }] : [];
+  return [...mapped, ...announcementItem, { key: 'ld-report', to: '/department', tab: 'department-report', dept,
     label: t.nav.reports, short: t.nav.reports, icon: BarChart3, perm: 'reports.view', accent: 'teal', group: 'department' }];
+}
+
+function backToStudentNav(): NavItem {
+  return { key: 'ld-back', to: '/dashboard', label: t.studentLeadership.backToStudent,
+    short: t.nav.dashboard, icon: ArrowLeft, perm: 'dashboard.view', accent: 'brand', group: 'main' };
+}
+
+/** Student leaders see management links only after explicitly entering their department workspace. */
+export function workspaceNavFor(role: Role | undefined, inDepartment: boolean, assignment: RoleHolder | undefined, departments: readonly Department[], today = todayIso()): NavItem[] {
+  if (role !== 'student' || !inDepartment) return navFor(role);
+  return [...leadershipNavFor(assignment, departments, today), backToStudentNav()];
+}
+
+/** The phone shortcuts follow the same explicit student/department workspace switch. */
+export function workspacePrimaryNavFor(role: Role | undefined, inDepartment: boolean, assignment: RoleHolder | undefined, departments: readonly Department[], today = todayIso()): NavItem[] {
+  if (role !== 'student' || !inDepartment) return primaryNavFor(role);
+  return [...leadershipNavFor(assignment, departments, today).slice(0, 3), backToStudentNav()];
 }

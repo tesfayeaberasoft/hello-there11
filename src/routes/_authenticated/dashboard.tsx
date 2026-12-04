@@ -34,6 +34,7 @@ import { useScopedPath } from "@/hooks/use-scoped-path";
 import { assignedLessonsForTeacher } from "@/lib/rules/education";
 import { useStudentTimetable, TimetableDialogButton } from "@/components/students/StudentTimetable";
 import { StudentLeadershipCard } from "@/components/leadership/StudentLeadershipCard";
+import { useTeachingWorkspace } from '@/context/teaching-workspace';
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -56,6 +57,7 @@ const studentHeroButton = "w-full justify-start px-2.5 py-2.5 sm:px-3 xl:w-auto 
 export function DashboardPage(){
  const db=useDb(),user=useCurrentUser(),queue=useSyncQueue(s=>s.items);const d=t.dashboard,w=t.workspace;
  const scope=useScopedPath();
+ const teaching=useTeachingWorkspace();
  const [quick,setQuick]=useState<string|null>(null);const timetable=useStudentTimetable(user?.role==='student'?user.studentId:undefined);const closeQuick=useCallback(()=>setQuick(null),[]);
  if(!user)return null;
  const role=user.role,pk=presentationKey(role),own=db.students.find(s=>s.id===user.studentId);
@@ -94,7 +96,7 @@ export function DashboardPage(){
  };
  let chartTitle=d.distribution;let chart:Array<{name:string,value:number,income?:number,expense?:number}>=[];
  switch(pk){
- case 'manager':case 'teacher':case 'student':chartTitle=d.attendanceTrend;chart=Array.from(new Set(sessions.map(s=>s.date))).sort().slice(-8).map(date=>{const rs=sessions.filter(s=>s.date===date).flatMap(s=>s.records.filter(r=>role!=='student'||r.studentId===own?.id));return {name:formatEthDate(date,{short:true}),value:rs.length?Math.round(rs.filter(r=>r.status!=='absent').length/rs.length*100):0};});break;
+ case 'manager':case 'teacher':chartTitle=d.attendanceTrend;chart=Array.from(new Set(sessions.map(s=>s.date))).sort().slice(-8).map(date=>{const rs=sessions.filter(s=>s.date===date).flatMap(s=>s.records.filter(r=>role!=='student'||r.studentId===own?.id));return {name:formatEthDate(date,{short:true}),value:rs.length?Math.round(rs.filter(r=>r.status!=='absent').length/rs.length*100):0};});break;
  case 'finance':chartTitle=d.monthlyFinance;{const current=isoToEth(todayIso());chart=Array.from({length:6},(_,i)=>{const index=(current.year-1)*13+current.month-1-5+i,year=Math.floor(index/13)+1,month=index%13+1,nextIndex=index+1,nextYear=Math.floor(nextIndex/13)+1,nextMonth=nextIndex%13+1,from=ethToIso({year,month,day:1}),to=ethToIso({year:nextYear,month:nextMonth,day:1}),rows=transactions.filter(x=>x.date>=from&&x.date<to);const income=rows.filter(x=>x.type==='Income').reduce((s,x)=>s+x.amount,0),expense=rows.filter(x=>x.type==='Expense').reduce((s,x)=>s+x.amount,0);return {name:formatEthiopianMonth(`${year}-${String(month).padStart(2,'0')}`),value:income+expense,income,expense};});break;}
  case 'asset':chart=[{name:d.availableAssets,value:db.assets.reduce((s,a)=>s+availableQuantity(a,db.assetIssues),0)},{name:d.issuedAssets,value:db.assetIssues.reduce((s,i)=>s+Math.max(0,outstandingQuantity(i)),0)},{name:d.damagedAssets,value:db.assets.reduce((s,a)=>s+a.damagedQuantity,0)}];break;
  case 'development':chart=db.devProjects.map(p=>({name:p.title,value:p.progress}));break;
@@ -105,7 +107,7 @@ export function DashboardPage(){
  {role==='student'&&<StudentLeadershipCard/>}
  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics[pk].map((item,i)=><StatCard key={item.label} {...item} accent={(['brand','teal','gold','navy'] as const)[i%4]??'brand'}/>)}</div>
  {can(role,'leadership.view')&&<Panel title={t.membershipLeadership.tabs.leaders} actions={<Button asChild variant="outline" className="tap"><Link to={scope("/leadership") as "/leadership"}>{t.membershipLeadership.manageLeadership}</Link></Button>}><p className="text-sm text-muted-foreground">{t.membershipLeadership.leadershipDescription}</p></Panel>}
- <Panel title={chartTitle}>{chart.some(x=>x.value!==0)?<div className="h-72 min-w-0" role="img" aria-label={chartTitle}><ResponsiveContainer width="100%" height="100%"><BarChart data={chart} margin={{top:12,right:8,left:-24,bottom:15}}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)"/><XAxis dataKey="name" tick={{fontSize:10}} interval="preserveStartEnd"/><YAxis tick={{fontSize:10}}/><Tooltip/>{role==='finance'?[<Bar key="income" dataKey="income" name={d.income} fill="var(--brand)" radius={[5,5,0,0]}/>,<Bar key="expense" dataKey="expense" name={d.expense} fill="var(--navy)" radius={[5,5,0,0]}/>]:<Bar dataKey="value" name={chartTitle} fill="var(--brand)" radius={[5,5,0,0]}/>}</BarChart></ResponsiveContainer></div>:<EmptyState/>}<ul className="sr-only">{chart.map((x,i)=><li key={i}>{x.name}: {x.value}</li>)}</ul></Panel>
+ {role!=='student'&&<Panel title={chartTitle}>{chart.some(x=>x.value!==0)?<div className="h-72 min-w-0" role="img" aria-label={chartTitle}><ResponsiveContainer width="100%" height="100%"><BarChart data={chart} margin={{top:12,right:8,left:-24,bottom:15}}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)"/><XAxis dataKey="name" tick={{fontSize:10}} interval="preserveStartEnd"/><YAxis tick={{fontSize:10}}/><Tooltip/>{role==='finance'?[<Bar key="income" dataKey="income" name={d.income} fill="var(--brand)" radius={[5,5,0,0]}/>,<Bar key="expense" dataKey="expense" name={d.expense} fill="var(--navy)" radius={[5,5,0,0]}/>]:<Bar dataKey="value" name={chartTitle} fill="var(--brand)" radius={[5,5,0,0]}/>}</BarChart></ResponsiveContainer></div>:<EmptyState/>}<ul className="sr-only">{chart.map((x,i)=><li key={i}>{x.name}: {x.value}</li>)}</ul></Panel>}
  {can(role,'admin.settings')&&<div className="grid min-w-0 gap-4 md:grid-cols-2"><Panel title={d.systemHealth} actions={<Button asChild size="sm" variant="outline" className="tap"><Link to={scope("/admin") as "/admin"}>{t.actions.seeAll}</Link></Button>}><dl className="grid grid-cols-2 gap-3">{[
   {label:d.activeUsers,value:db.users.filter(u=>u.active).length,icon:Users},
   {label:d.failedLogins,value:db.users.reduce((s,u)=>s+u.failedLogins,0),icon:Shield},
@@ -118,7 +120,7 @@ export function DashboardPage(){
  {role==='mezmur'&&<Panel title={d.practiceSchedule}>{db.practiceSchedules.filter(p=>p.date>=todayIso()).slice(0,5).map(p=><p key={p.id} className="border-b py-3 break-words">{p.title} · <DateText iso={p.date}/> · {p.startTime} — {p.endTime} · {p.location}</p>)}</Panel>}
  {role==='teacher'&&<Panel title={t.phase2.education.teacherSchedule}>{teacherLessons.length?teacherLessons.map(lesson=><div key={lesson.id} className="border-b py-3 last:border-0"><p className="break-words font-medium">{t.phase2.education.days[lesson.day]} · {lesson.start}–{lesson.end} · {lesson.subject}</p><p className="break-words text-sm text-muted-foreground">{db.classes.find(c=>c.id===lesson.classId)?.name} · {lesson.room}</p></div>):<EmptyState title={t.phase2.education.noAssignedLessons}/>}</Panel>}
  <div className="grid min-w-0 gap-4 md:grid-cols-2"><Panel title={d.upcomingEvents}>{upcoming.length?upcoming.map(e=><p className="border-b py-3 break-words" key={e.id}>{e.title} · <DateText iso={e.startDate}/></p>):<EmptyState title={d.noUpcoming}/>}</Panel><Panel title={d.myTasks}>{pending.length?pending.slice(0,5).map(task=><p className="border-b py-3 break-words" key={task.id}>{task.title} · <DateText iso={task.dueDate}/>{task.dueDate<todayIso()&&<span className="text-destructive"> · {w.overdue}</span>}</p>):<EmptyState/>}</Panel></div>
- <Panel title={d.recentAnnouncements}>{announcements.length?announcements.map(a=><article className="border-b py-3 break-words" key={a.id}><h3 className="font-semibold">{a.title}</h3><p className="text-sm whitespace-pre-wrap">{a.body}</p></article>):<EmptyState/>}<Button asChild className="tap mt-3" variant="outline"><Link to={scope("/announcements") as "/announcements"}>{t.actions.seeAll}</Link></Button></Panel>
+ <Panel title={d.recentAnnouncements}>{announcements.length?announcements.map(a=><article className="border-b py-3 break-words" key={a.id}><h3 className="font-semibold">{a.title}</h3><p className="text-sm whitespace-pre-wrap">{a.body}</p></article>):<EmptyState/>}<Button asChild className="tap mt-3" variant="outline"><Link to={scope("/announcements") as "/announcements"} search={(teaching?{mode:'teacher'}:{}) as never}>{t.actions.seeAll}</Link></Button></Panel>
  {quick&&(()=>{const label=actions[pk].find(a=>a.id===quick.split(':')[0])?.label??(quick.startsWith('record')?q.record:undefined);return <QuickHost key={quick} action={quick} {...(label?{title:label}:{})} onDone={closeQuick} onSwitch={setQuick}/>;})()}
  </div></RequirePerm>;
 }

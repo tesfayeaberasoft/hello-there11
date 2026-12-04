@@ -49,6 +49,20 @@ export function audienceIncludes(record: Phase3Record, user: User, students: Stu
     case 'responsibility': return !!user.studentId && holders.some(h=>h.studentId===user.studentId && h.tenant_id===record.tenant_id && isAssignmentActive(h, todayIso()));
   }
 }
+export function phase3AnnouncementInWorkspace(
+  record: Phase3Record, user: User, students: Student[], holders: RoleHolder[], tenantId: string, now: string,
+  leadership: LeadershipScope, workspace: 'standard' | 'student' | 'leadership',
+): boolean {
+  const visible = announcementRecords([record], user, students, holders, tenantId, now, leadership).length === 1;
+  if (workspace === 'standard') return visible;
+  if (workspace === 'student') {
+    if (record.authorId === user.id || !['all', 'students', 'user', 'class', 'division'].includes(record.targetType)) return false;
+    return announcementRecords([record], user, students, [], tenantId, now, EMPTY_LEADERSHIP_SCOPE).length === 1;
+  }
+  if (record.authorId !== user.id && !['all', 'department', 'responsibility'].includes(record.targetType)) return false;
+  return visible;
+}
+
 export function announcementRecords(records: Phase3Record[], user: User, students: Student[], holders: RoleHolder[], tenantId: string, now: string, leadership: LeadershipScope = EMPTY_LEADERSHIP_SCOPE): Phase3Record[] {
   return records.filter(record => record.tenant_id === tenantId && (record.kind === 'practice' || (record.kind === 'message' && messagePublished(record, now))) && (record.authorId === user.id || audienceIncludes(record, user, students, holders, leadership)));
 }
