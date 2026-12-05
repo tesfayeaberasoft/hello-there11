@@ -182,3 +182,9 @@
 - [x] Add Mezmur, Announcements, Events and Tasks to every school role and workspace guard
 - [x] Remove the four standalone department management links from the Chairperson menu
 - [x] Run navigation regressions, full Vitest, automatic typecheck/build and signed-in browser checks
+
+## Current request: clean non-student department heads
+- [x] Remove unlinked sample heads, reassign their tasks/announcements to the chairperson, drop their activity rows
+- [x] Store v15 migration preserving scores, finance, assets and teachers
+- [x] Department editor accepts only registered students as head
+- [x] Tests (360 pass), build OK, 390/1440px login checks; signed-in editor not browser-checked

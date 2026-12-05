@@ -71,3 +71,4 @@ use the editor.
 
 - Development leadership home reuses the role-aware DashboardPage under the existing workspace provider; projects use `tab=projects`, and shared tab/department matching keeps all navigation surfaces mutually exclusive.
 - Student teaching mode uses `?mode=teacher` across existing teacher pages under TeachingWorkspaceBoundary; its live tenant-scoped presentation actor never changes the saved identity, and attendance writes independently revalidate canonical teaching assignments so revocation also blocks offline replay.
+- Department heads must be active student accounts of a registered student in the same school (`eligibleDepartmentHeads`); legacy unlinked sample heads are stripped by `cleanOrphanDepartmentHeads` (seed + store v15), handing their tasks/announcements to the chairperson so nothing is orphaned.

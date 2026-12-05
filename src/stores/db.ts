@@ -1,3 +1,4 @@
+import { cleanOrphanDepartmentHeads } from "@/lib/rules/department-head-cleanup";
 import { studentTeacherIdentity, studentTeachingActor } from "@/lib/rules/teacher-registration";
 import type { Phase3Record } from "@/types/phase3";
 import type { MembershipEnrollment, MembershipEvent, StudentDocument } from "@/features/membership/types/membership.types";
@@ -207,7 +208,7 @@ export function seedData(): DbData {
   upgradeOrganization(data, DEFAULT_TENANT_ID);
   delete (data as Partial<DbData>).phase3Records;
   seedPhase3(data, DEFAULT_TENANT_ID);
-  return data;
+  return cleanOrphanDepartmentHeads(data, DEFAULT_TENANT_ID);
 }
 
 /**
@@ -738,6 +739,8 @@ export function migrateDbData(persisted: unknown, version: number, tenantSlug: s
     data.users = data.users.map((u) => (u.tenantId ? u : { ...u, tenantId }));
   }
   seedMembershipModule(data, tenantId, isDemoTenant(tenantSlug));
+  // v15 removes unlinked sample department heads; scores, finance, assets and teachers are untouched.
+  if (version < 15) cleanOrphanDepartmentHeads(data, tenantId);
   return data as DbData;
 }
 
@@ -2128,7 +2131,7 @@ export const useDb = create<DbState>()(
     },
     {
       name: "ssms-db-v1",
-      version: 14,
+      version: 15,
       // v14 adds tenant-owned membership and leadership history without replacing saved records.
       migrate: (persisted, version) => migrateDbData(persisted, version, activeDbSlug),
       // Each school persists under its own key (see tenantDbKey) — the key follows activateTenant.
