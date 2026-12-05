@@ -35,13 +35,13 @@ function PlatformDashboard() {
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         {stats.map((x) => (
-          <div key={x.label} className="rounded-lg border border-black/10 bg-white p-5 shadow-sm">
+          <div key={x.label} className="rounded-xl border bg-card p-5 text-card-foreground shadow-card">
             <p className="text-sm text-muted-foreground">{x.label}</p>
             <p className={`mt-1 text-3xl font-bold ${x.tone}`}>{x.value}</p>
           </div>
         ))}
       </div>
-      <div className="rounded-lg border border-black/10 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border bg-card p-5 text-card-foreground shadow-card">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-bold text-navy">{s.recentSchools}</h2>
           <Link to="/system-admin/schools" className="text-sm font-medium text-brand">{s.viewAll}</Link>

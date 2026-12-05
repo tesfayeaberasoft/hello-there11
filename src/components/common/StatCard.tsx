@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import type { Accent } from "@/lib/accent";
+import { ACCENT, type Accent } from "@/lib/accent";
 import { cn } from "@/lib/utils";
 
-/** Crisp white metric card with an amber icon badge. */
+/** Crisp neutral metric card with an accessible module accent. */
 export function StatCard({
   label,
   value,
@@ -27,7 +27,7 @@ export function StatCard({
           <p className="mt-1 truncate font-display text-xl font-bold text-navy sm:text-2xl">{value}</p>
           {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
         </div>
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-brand-deep ring-1 ring-border-warm">
+        <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl ring-1", ACCENT[accent].soft, ACCENT[accent].text, ACCENT[accent].border)}>
           <Icon className="h-5 w-5" />
         </span>
       </div>

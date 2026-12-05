@@ -1,5 +1,11 @@
 # SSMS Roadmap
 
+## Current request: forest, orange and lime visual theme
+- [ ] Update semantic colors, elevation, active states and accessible accent pairings without changing application logic
+- [ ] Strengthen local Ethiopic font stacks, line heights and viewport-safe shared controls/dialogs
+- [ ] Run the full Vitest suite and inspect automatic TypeScript/build results
+- [ ] Verify signed-in screens and dialogs at 390px, 768px and 1440px with zero horizontal overflow, then commit
+
 ## Current request: student chart, readable reports and dual teacher registration
 - [ ] Remove the student attendance trend without changing other dashboards
 - [ ] Fix shared report filter sizing and verify 390/768/1440px views

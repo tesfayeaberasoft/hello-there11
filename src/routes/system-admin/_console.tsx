@@ -23,7 +23,7 @@ function ConsoleLayout() {
     queryClient.clear();
     void navigate({ to: "/system-admin/login", replace: true });
   };
-  const link = "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-navy-foreground/80 hover:bg-white/10";
+  const link = "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-navy-foreground/80 hover:bg-navy-foreground/10";
   return (
     <div className="min-h-svh bg-background">
       <header className="sticky top-0 z-20 bg-navy text-navy-foreground shadow">
@@ -37,7 +37,7 @@ function ConsoleLayout() {
             <Link to="/system-admin/schools" className={link} activeProps={{ className: "bg-brand text-brand-foreground" }}>
               <School className="h-4 w-4" /><span className="hidden sm:inline">{s.schools}</span>
             </Link>
-            <Button variant="ghost" size="sm" onClick={signOut} className="text-navy-foreground hover:bg-white/10">
+            <Button variant="ghost" size="sm" onClick={signOut} className="text-navy-foreground hover:bg-navy-foreground/10">
               <LogOut className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">{s.signOut}</span>
             </Button>
           </nav>

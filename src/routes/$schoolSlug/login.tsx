@@ -24,7 +24,7 @@ export function TenantLoginPage() {
   if (!school) {
     return (
       <div className="grid min-h-screen place-items-center bg-hero p-4">
-        <div className="max-w-md rounded-xl border border-black/10 bg-white p-6 text-center shadow-lift">
+        <div className="max-w-md rounded-xl border bg-card p-6 text-center text-card-foreground shadow-lift">
           <h2 className="text-lg font-bold text-navy">{t.tenant.schoolNotFound}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{schoolSlug}</p>
         </div>

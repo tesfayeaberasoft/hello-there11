@@ -43,7 +43,7 @@ export function SuspendedNotice({ slug }: { slug: string }) {
   if (school?.status === "suspended") {
     return (
       <div className="grid min-h-screen place-items-center bg-hero p-4">
-        <div className="max-w-md rounded-xl border border-black/10 bg-white p-6 text-center shadow-lift">
+        <div className="max-w-md rounded-xl border bg-card p-6 text-center text-card-foreground shadow-lift">
           <ShieldAlert className="mx-auto h-12 w-12 text-destructive" />
           <h2 className="mt-3 text-lg font-bold text-navy">{t.tenant.suspendedTitle}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t.tenant.suspendedBody}</p>

@@ -93,7 +93,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "ቅዱስ ሚካአል ሰንበት ትምህርት ቤት — አስተዳደር ሥርዓት" },
       { name: "description", content: "የሰንበት ትምህርት ቤት ተማሪዎች፣ ክትትል፣ ፋይናንስ፣ ንብረትና አገልግሎት በአንድ ቦታ።" },
       { name: "author", content: "ቅዱስ ሚካአል ሰንበት ትምህርት ቤት" },
-      { name: "theme-color", content: "#0F1115" },
+      { name: "theme-color", content: "#052E16" },
       { property: "og:title", content: "ቅዱስ ሚካአል ሰንበት ትምህርት ቤት — አስተዳደር ሥርዓት" },
       { property: "og:description", content: "የሰንበት ትምህርት ቤት አስተዳደር ሥርዓት" },
       { property: "og:type", content: "website" },
@@ -101,12 +101,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;500;600;700&family=Noto+Serif+Ethiopic:wght@600;700&display=swap",
-      },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "apple-touch-icon", href: "/favicon.svg" },
       { rel: "manifest", href: "/manifest.webmanifest" },

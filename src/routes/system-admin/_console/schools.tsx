@@ -57,15 +57,15 @@ function SchoolsPage() {
         <h1 className="text-2xl font-bold text-navy">{s.schools}</h1>
         <Button onClick={() => setForm({})}><Plus className="mr-1 h-4 w-4" />{s.registerSchool}</Button>
       </div>
-      <Input placeholder={s.search} value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm bg-white" />
+      <Input placeholder={s.search} value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm bg-card" />
       {shown.length === 0 ? (
-        <p className="rounded-lg border bg-white p-6 text-center text-muted-foreground">{s.noSchools}</p>
+        <p className="rounded-xl border bg-card p-6 text-center text-muted-foreground shadow-card">{s.noSchools}</p>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {shown.map((x) => {
             const mgr = managers.find((m) => m.schoolId === x.id);
             return (
-              <button key={x.id} type="button" onClick={() => setDetail(x.id)} className="row-click rounded-lg border border-black/10 bg-white p-4 text-left shadow-sm hover:border-brand">
+              <button key={x.id} type="button" onClick={() => setDetail(x.id)} className="row-click rounded-xl border bg-card p-4 text-left text-card-foreground shadow-card hover:border-brand">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-bold text-navy">{x.schoolName}</p>
                   {statusBadge(x)}

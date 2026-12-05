@@ -20,7 +20,7 @@ export function PageHeader({
     <div className="mb-5 flex flex-col gap-3 animate-fade-up sm:flex-row sm:items-end sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
         {Icon && (
-          <span data-accent={accent} className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl ring-1 ring-border-warm", ACCENT.brand.soft, "text-brand-deep")}>
+          <span data-accent={accent} className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl ring-1", ACCENT[accent].soft, ACCENT[accent].text, ACCENT[accent].border)}>
             <Icon className="h-5 w-5" />
           </span>
         )}

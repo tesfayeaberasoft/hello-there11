@@ -46,7 +46,7 @@ export const DialogContent = React.forwardRef<HTMLDivElement, AdaptiveDialogCont
     const sheet = React.useContext(SheetMode);
     if (!sheet) {
       return (
-        <Base.DialogContent ref={ref} {...(overlayClassName ? { overlayClassName } : {})} className={cn("rounded-2xl border-border bg-card shadow-lift sm:rounded-2xl", className)} {...props}>
+        <Base.DialogContent ref={ref} {...(overlayClassName ? { overlayClassName } : {})} className={cn("max-h-[90dvh] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl border-border bg-card text-card-foreground shadow-lift sm:rounded-2xl", className)} {...props}>
           {children}
         </Base.DialogContent>
       );
@@ -103,7 +103,7 @@ DialogTitle.displayName = "AdaptiveDialogTitle";
 export const DialogDescription = React.forwardRef<HTMLParagraphElement, React.ComponentPropsWithoutRef<typeof Base.DialogDescription>>(
   ({ className, ...props }, ref) => {
     const sheet = React.useContext(SheetMode);
-    const cls = cn("text-sm text-muted-foreground", className);
+    const cls = cn("text-sm leading-relaxed text-muted-foreground", className);
     return sheet ? <Vaul.Description ref={ref} className={cls} {...props} /> : <Base.DialogDescription ref={ref} className={cls} {...props} />;
   },
 );

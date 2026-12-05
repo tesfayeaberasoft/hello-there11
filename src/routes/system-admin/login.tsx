@@ -46,7 +46,7 @@ function PlatformLogin() {
 
   return (
     <div className="grid min-h-svh place-items-center bg-hero p-4">
-      <form onSubmit={onSubmit} className="w-full max-w-md rounded-lg border border-black/10 bg-white p-6 shadow-lift sm:p-8">
+      <form onSubmit={onSubmit} className="w-full max-w-md rounded-2xl border bg-card p-6 text-card-foreground shadow-lift sm:p-8">
         <div className="mb-5 flex items-center gap-3">
           <LogoMark className="h-12 w-12" />
           <div>

@@ -379,9 +379,9 @@ describe("targeted communication and department announcements", () => {
     const primaryTabs = screen.getByTestId("announcement-primary-tabs");
     const filters = screen.getByTestId("announcement-filters");
     expect(primaryTabs.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole("button", { name: "ሁሉም" })).toHaveClass("h-8", "bg-slate-950");
-    expect(screen.getByRole("button", { name: "ያልተነበበ" })).toHaveClass("h-8", "bg-slate-200");
-    expect(screen.getByTestId("announcement-publish")).toHaveClass("bg-emerald-600");
+    expect(screen.getByRole("button", { name: "ሁሉም" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "ያልተነበበ" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTestId("announcement-publish")).toBeVisible();
     expect(screen.queryByText("የተላከ")).toBeNull();
     expect(screen.queryByText("የደረሰ")).toBeNull();
     expect(screen.queryByText(sent.title)).toBeNull();

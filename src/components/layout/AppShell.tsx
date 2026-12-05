@@ -110,7 +110,7 @@ function OnlinePill({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       className={cn(
         "tap flex items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
-        online ? "border-success/40 bg-success/15 text-success" : "border-destructive/50 bg-destructive/20 text-navy-foreground",
+        online ? "border-lime/40 bg-lime/15 text-lime" : "border-destructive/50 bg-destructive/20 text-navy-foreground",
       )}
       aria-label={t.shell.syncQueue}
     >
@@ -234,7 +234,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Tablet rail + desktop sidebar (obsidian) */}
+      {/* Tablet rail + desktop sidebar (deep forest) */}
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-30 hidden w-20 shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground transition-[width] duration-300 md:flex",
@@ -301,7 +301,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className={cn("flex min-h-screen min-w-0 flex-col transition-[padding] duration-300 md:pl-20", !collapsed && "lg:pl-64")}>
-        {/* Top app bar (obsidian) */}
+        {/* Top app bar (deep forest) */}
         <header className="sticky top-0 z-20 flex h-14 items-center gap-1.5 border-b border-sidebar-border bg-navy-deep/95 px-2 text-navy-foreground backdrop-blur sm:gap-2 sm:px-4 md:h-16 md:px-5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <Link to={scope(home) as NavItem["to"]} search={(inTeaching ? { mode: 'teacher' } : {}) as never} className="shrink-0" aria-label={t.nav.dashboard}>
