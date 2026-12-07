@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as XLSX from "xlsx";
 import { buildMockHistoricalData } from "@/features/historical-data/data/mockHistoricalData";
 import { scopeDataset } from "@/features/historical-data/rules/historicalRules";
@@ -11,7 +11,7 @@ import {
   type TimelineEvent,
 } from "@/features/historical-data/rules/timelineRules";
 import { daysInEthMonth, ethToIso, isoToEth } from "@/lib/ethiopian-calendar";
-import { formatReportCell, reportBlob, reportWorkbook } from "@/lib/report-export";
+import { formatReportCell, reportBlob, reportWorkbook, triggerReportPrint } from "@/lib/report-export";
 import { lastSyncKey, readLastSync, recordLastSync, unsyncedCount } from "@/lib/sync-queue";
 import type { SyncItem } from "@/types/models";
 
@@ -144,6 +144,14 @@ describe("Historical Part 4 exports and synchronization scope", () => {
     });
     expect(Array.from(bytes.slice(0, 2))).toEqual([0x50, 0x4b]);
     expect(() => reportWorkbook({ ...report, rows: [] })).toThrow();
+  });
+
+  it("opens the print-to-PDF flow only for a report with rows", () => {
+    const print = vi.fn();
+    expect(triggerReportPrint(report, print)).toBe(true);
+    expect(print).toHaveBeenCalledTimes(1);
+    expect(triggerReportPrint({ ...report, rows: [] }, print)).toBe(false);
+    expect(print).toHaveBeenCalledTimes(1);
   });
 
   it("stores last-sync timestamps separately for each tenant/user scope", () => {

@@ -4,6 +4,7 @@ import { can } from "@/lib/permissions";
 import { workspaceAllows } from "@/lib/rules/phase3";
 import type { Role } from "@/types/models";
 import { legacyAuthedRedirectTarget } from "@/lib/rules/tenant-routing";
+import { validateSlug } from "@/lib/rules/schools";
 
 const viewers: Role[] = ["manager", "school_manager", "secretary", "membership_head", "education_head", "communication_head", "finance_head", "asset_head", "mezmur_head", "arts_head", "development_head"];
 
@@ -33,6 +34,10 @@ describe("historical navigation and route access", () => {
     expect(workspaceAllows("finance_head", "/baja/history/departments")).toBe(true);
     expect(workspaceAllows("finance_head", "/baja/history/students")).toBe(false);
     expect(workspaceAllows("school_manager", "/baja/history/education")).toBe(true);
+  });
+
+  it("reserves the history root so a school cannot collide with legacy history routes", () => {
+    expect(validateSlug("history", [])).toBe("reserved");
   });
 
   it.each(["", "/timeline", "/report", "/students", "/finance", "/documents", "/closing", "/audit"])("preserves legacy history%s deep links when redirecting into the signed-in school", (suffix) => {

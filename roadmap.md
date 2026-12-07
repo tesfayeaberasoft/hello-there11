@@ -2,10 +2,12 @@
 
 ## Current request: finish Historical Data Part 4 — 2026-12-07
 - [x] Identify and fix the HistoricalReport School.schoolName compilation error
-- [ ] Audit and complete scoped timeline, period reports, print/PDF and genuine XLSX export
-- [ ] Complete tenant/user-scoped offline, cached-record, pending-change and last-sync status
-- [ ] Add Part 4 permission, tenant-isolation, calendar, report/export and sync regressions; run full tests
-- [ ] Verify all four history formats at 390/768/1440px, inspect automatic compilation and commit
+- [x] Fix legacy history deep links incorrectly treating `history` as a school slug
+- [x] Re-test scoped Timeline and Report access, print/PDF and genuine XLSX download
+- [x] Complete tenant/user-scoped offline, cached-record, pending-change and last-sync status
+- [x] Add Part 4 permission, tenant-isolation, calendar, report/export and sync regressions; full Vitest 466/466
+- [x] Verify Dashboard, Table, Timeline and Report at 390/768/1440px with zero horizontal overflow and safe dialogs
+- [x] Inspect automatic TypeScript/production compilation (build OK) and create the final frontend commit
 
 ## Current request: finish Historical Data Part 3 — 2026-12-07
 - [x] Fix reported compilation errors; automatic compilation reports build OK
