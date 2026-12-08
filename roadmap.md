@@ -1,5 +1,12 @@
 # SSMS Roadmap
 
+## Current request: new-school attendance and Secretary history — 2026-12-08
+- [ ] Trace live attendance and Secretary archive/document projections into Historical Data for newly registered schools
+- [ ] Fix school-scoped projections and year/category visibility without changing permissions or offline workflows
+- [ ] Add regressions for populated new-school attendance/documents and cross-school isolation; run the full Vitest suite
+- [ ] Verify signed-in history views at 390/768/1440px with zero horizontal overflow and inspect automatic compilation
+- [ ] Commit the completed changes and report exact verification results in Amharic
+
 ## Current request: announcement regression and final verification
 - [x] Fix six announcement failures with defensive live-history projection and two incomplete-student regressions; targeted 35/35 passed
 - [x] Full Vitest rerun 551/551 (61 files), zero failures; automatic compilation reports build OK
