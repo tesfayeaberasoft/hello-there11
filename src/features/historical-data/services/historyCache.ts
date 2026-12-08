@@ -8,7 +8,7 @@ export interface HistorySnapshot { key: string; downloadedAt: string; data: Hist
 /** Role is part of the key: a demotion cannot reuse a broader, previously downloaded snapshot. */
 export function historyCacheKey(scope: HistoryCacheScope): string | null {
   if (!scope.tenantId || !scope.schoolSlug || !scope.userId || !scope.role) return null;
-  return `ssms-history-v1:${JSON.stringify([scope.tenantId, scope.schoolSlug, scope.userId, scope.role])}`;
+  return `ssms-history-v1:${JSON.stringify([scope.tenantId, scope.schoolSlug, scope.userId, scope.role, [...(scope.ownDepartments ?? [])].sort()])}`;
 }
 
 export async function saveHistorySnapshot(scope: HistoryCacheScope, data: HistoricalDataset, downloadedAt = new Date().toISOString()): Promise<HistorySnapshot | null> {

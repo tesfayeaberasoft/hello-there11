@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { navFor } from "@/components/layout/nav-config";
+import { leadershipNavFor, navFor, workspaceNavFor } from "@/components/layout/nav-config";
+import type { Department, RoleHolder } from "@/types/models";
 import { can } from "@/lib/permissions";
 import { workspaceAllows } from "@/lib/rules/phase3";
 import type { Role } from "@/types/models";
@@ -25,6 +26,21 @@ describe("historical navigation and route access", () => {
     expect(workspaceAllows(role, "/baja/history/students")).toBe(false);
     expect(workspaceAllows(role, "/baja/history/timeline")).toBe(false);
     expect(workspaceAllows(role, "/baja/history/report")).toBe(false);
+  });
+
+  it("grants an active Asset student head history without granting ordinary student access", () => {
+    const department: Department = { id: "dept-assets", standardKey: "assets", tenant_id: "school-baja", name: "ንብረት", description: "", leaderName: "", color: "", icon: "", active: true };
+    const assignment: RoleHolder = { id: "asset-head", tenant_id: "school-baja", studentId: "s-1", departmentId: department.id, roleTitle: "ኃላፊ", meetingsHeld: 0, meetingsAttended: 0, since: "2026-01-01", status: "active" };
+    const items = workspaceNavFor("student", true, assignment, [department], "2026-12-07");
+    expect(items.filter(item => item.key === "ld-historical")).toHaveLength(1);
+    expect(leadershipNavFor(assignment, [department], "2026-12-07").map(item => item.label)).toEqual(["ዳሽቦርድ", "ንብረት", "ተግባራት", "ሪፖርቶች", "ታሪካዊ መረጃ"]);
+    expect(workspaceNavFor("student", false, assignment, [department], "2026-12-07").some(item => item.key === "ld-historical")).toBe(false);
+    expect(workspaceAllows("student", "/baja/history", ["assets"])).toBe(true);
+    expect(workspaceAllows("student", "/baja/history/assets", ["assets"])).toBe(true);
+    expect(workspaceAllows("student", "/baja/history/finance", ["assets"])).toBe(false);
+    expect(workspaceAllows("student", "/baja/history/students", ["assets"])).toBe(false);
+    expect(workspaceAllows("student", "/baja/history", [])).toBe(false);
+    expect(leadershipNavFor({ ...assignment, status: "completed" }, [department], "2026-12-07")).toEqual([]);
   });
 
   it("matches category routes to each head's detailed access", () => {

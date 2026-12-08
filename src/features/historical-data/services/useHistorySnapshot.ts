@@ -15,7 +15,8 @@ export function useHistorySnapshot(scope: HistoryCacheScope, changes: HistoryMut
   const key = historyCacheKey(scope);
   const [snapshot, setSnapshot] = useState<HistorySnapshot | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const data = useMemo(() => getHistoricalData(scope, changes, source), [scope.tenantId, scope.schoolSlug, scope.role, changes, source]);
+  const departmentScope = (scope.ownDepartments ?? []).join("|");
+  const data = useMemo(() => getHistoricalData(scope, changes, source), [scope.tenantId, scope.schoolSlug, scope.role, departmentScope, changes, source]);
   const pending = queue.scopeKey === queueKey(currentScope()) ? unsyncedCount(queue.items) : 0;
   const canRefresh = online && queue.loaded && !queue.syncing && queue.scopeKey === queueKey(currentScope()) && pending === 0;
 

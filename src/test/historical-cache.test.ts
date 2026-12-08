@@ -51,6 +51,17 @@ describe("Part 4 authorized offline history", () => {
     expect(events.some(row => row.kind === "finance" || row.kind === "registration")).toBe(false);
   });
 
+  it("separates a student head's cache by assignment and re-scopes contaminated records", async () => {
+    const assetHead = { ...scope, userId: "asset-student", role: "student" as const, ownDepartments: ["assets" as const] };
+    const financeHead = { ...assetHead, ownDepartments: ["finance" as const] };
+    expect(historyCacheKey(assetHead)).not.toBe(historyCacheKey(financeHead));
+    await saveHistorySnapshot(assetHead, raw);
+    const restored = await readHistorySnapshot(assetHead);
+    expect(restored?.data.assets?.every(row => row.department === "assets")).toBe(true);
+    expect(restored?.data.finance).toEqual([]);
+    expect(await readHistorySnapshot({ ...assetHead, ownDepartments: [] })).toBeNull();
+  });
+
   it("reports all authorized categories and excludes pending financial entries", () => {
     const scoped = scopeDataset(raw, scope);
     const posted = scoped.finance?.[0];
