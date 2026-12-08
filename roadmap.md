@@ -2,11 +2,12 @@
 
 ## Current request: announcement regression and final verification
 - [x] Fix six announcement failures with defensive live-history projection and two incomplete-student regressions; targeted 35/35 passed
-- [x] Full Vitest 551/551 (61 files); automatic compilation reports build OK
+- [x] Full Vitest rerun 551/551 (61 files), zero failures; automatic compilation reports build OK
 - [x] Signed-in Baja 390/768/1440px: zero horizontal overflow, both scroll helpers, viewport-safe details, proportional desktop sizing, existing flat desktop/grouped small-screen navigation, and 2019 school-owned student records
 - [x] Offline cached history/filtering and online reload at all three widths; 390px announcement persisted in scoped IndexedDB, replay marked synced and UI readback remained a single record
 - [ ] Independent tsgo/production commands: blocked by environment prohibition on manual builds/typechecks; automatic build OK only
-- [ ] Commit verified changes and report results in Amharic
+- [ ] Apply the final minor visual adjustment once its specific detail is provided; the uploaded checklist does not identify it
+- [x] Record the final verification in a descriptive Git commit and report results in Amharic
 
 ## Current request: live historical records — 2026-12-08
 - [x] Project school-owned students, leadership, department activities and asset lifecycle records into history
