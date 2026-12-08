@@ -1,7 +1,26 @@
 import type { Student, Teacher, User } from '@/types/models';
+import { can, type Permission } from '@/lib/permissions';
 import { inTenant, type LoginTenant } from './login';
+import { isValidUsername, normalizeUsername, uniqueUsername } from './student-username';
 
 export type TeacherInput = Omit<Teacher, 'id' | 'tenant_id' | 'code'> & { id?: string };
+
+/** Safe, unique external-teacher login derived from the tenant-owned teacher code. */
+export function externalTeacherUsername(code: string, users: readonly User[], tenantId: string): string {
+  const digits = code.replace(/\D/g, '');
+  const base = `teacher${digits || '1'}`.slice(0, 32);
+  const taken = users.filter(user => !user.tenantId || user.tenantId === tenantId).map(user => user.username);
+  return uniqueUsername(base, taken);
+}
+
+/** Explicit blank edits regenerate a login; omitted edits preserve existing credentials. */
+export function resolveExternalTeacherUsername(value: string, code: string, users: readonly User[], tenant: LoginTenant, accountId?: string) {
+  const scoped = users.filter(user => user.id !== accountId && inTenant(user, tenant));
+  const username = normalizeUsername(value.replace(/\s+/g, '')) || externalTeacherUsername(code, scoped, tenant.id);
+  if (!isValidUsername(username)) return { ok: false, error: 'usernameInvalid' } as const;
+  if (scoped.some(user => normalizeUsername(user.username) === username)) return { ok: false, error: 'usernameTaken' } as const;
+  return { ok: true, username } as const;
+}
 
 /** Student selection never provisions or changes an account. */
 export function studentTeacherIdentity(studentId: string, students: readonly Student[], users: readonly User[], teachers: readonly Teacher[], tenant: LoginTenant, teacherId?: string) {
@@ -25,8 +44,17 @@ export function activeTeachingResponsibilities(user: User | undefined, teachers:
   return teachers.filter(row => row.userId === user.id && row.tenant_id === tenantId && row.status === 'active' && row.studentId === user.studentId);
 }
 
+const EXTERNAL_TEACHER_DENIED_PERMISSIONS: readonly Permission[] = ['events.view', 'events.manage', 'mezmur.library', 'mezmur.view', 'mezmur.manage'];
+
+/** External teachers use every ordinary teacher tool except events and Mezmur. */
+export function teacherPermissionAllowed(user: Pick<User, 'role' | 'teacherOnly'> | undefined, permission: Permission): boolean {
+  if (!user) return false;
+  if (user.teacherOnly && (user.role !== 'teacher' || EXTERNAL_TEACHER_DENIED_PERMISSIONS.includes(permission))) return false;
+  return can(user.role, permission);
+}
+
 export function teacherWorkspaceAllows(user: Pick<User, 'role' | 'teacherOnly'>, pathname: string): boolean {
-  return !user.teacherOnly || (user.role === 'teacher' && pathname.split('/').filter(Boolean).at(-1) === 'education');
+  return !user.teacherOnly || (user.role === 'teacher' && teachingPageAllowed(pathname, true));
 }
 
 /** Presentation-only teacher actor: never persist it or use it to grant department management. */
@@ -37,6 +65,11 @@ export function studentTeachingActor(user: User | undefined, teachers: readonly 
   return { ...user, role: 'teacher', classIds: [...teaching.classIds], teacherOnly: false };
 }
 
-export function teachingPageAllowed(pathname: string): boolean {
-  return ['dashboard', 'education', 'classes', 'attendance', 'events', 'tasks', 'announcements', 'mezmur-library'].includes(pathname.split('/').filter(Boolean).at(-1) ?? '');
+const TEACHING_PAGES = ['dashboard', 'education', 'classes', 'attendance', 'events', 'tasks', 'announcements', 'mezmur-library'] as const;
+const EXTERNAL_DENIED_PAGES = new Set(['events', 'mezmur-library']);
+
+export function teachingPageAllowed(pathname: string, external = false): boolean {
+  const segment = pathname.split('/').filter(Boolean).at(-1) ?? '';
+  if (external && EXTERNAL_DENIED_PAGES.has(segment)) return false;
+  return (TEACHING_PAGES as readonly string[]).includes(segment);
 }

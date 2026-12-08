@@ -19,6 +19,7 @@ import { useUi } from "@/stores/ui";
 import { useAuth } from "@/stores/auth";
 import { cn } from "@/lib/utils";
 import { useScopedPath } from "@/hooks/use-scoped-path";
+import { useIsDesktop } from "@/hooks/use-desktop";
 import { t } from "@/i18n";
 import { useTenantContext } from "@/context/tenant";
 import { tenantBranding } from "@/lib/rules/tenant-data";
@@ -50,11 +51,49 @@ function useActive() {
 const linkSearch = (item: NavItem) => ({ ...(item.dept ? { d: item.dept } : {}), ...(item.tab ? { tab: item.tab } : {}), ...(item.mode ? { mode: item.mode } : {}) }) as never;
 
 /** Sidebar links. "auto" = icon rail on tablet, full labels on desktop (unless collapsed). */
-function SidebarLinks({ items, collapsed }: { items: NavItem[]; collapsed: boolean }) {
+export function SidebarLinks({ items, collapsed }: { items: NavItem[]; collapsed: boolean }) {
   const scope = useScopedPath();
   const isActive = useActive();
   const groups = Object.keys(t.nav.groups) as Array<keyof typeof t.nav.groups>;
   const wide = !collapsed;
+  const desktop = useIsDesktop();
+
+  const link = (item: NavItem) => {
+    const active = isActive(item.to, item.tab, item.dept, item.key);
+    const Icon = item.icon;
+    return (
+      <li key={item.key}>
+        <Link
+          to={scope(item.to) as NavItem["to"]}
+          search={linkSearch(item)}
+          title={item.label}
+          aria-current={active ? "page" : undefined}
+          className={cn(
+            "tap group relative flex items-center justify-center gap-3 rounded-xl px-0 text-sm font-medium transition-all duration-200",
+            wide && "lg:justify-start lg:px-3",
+            active
+              ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-glow"
+              : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+          )}
+        >
+          <Icon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
+          {wide && <span className="hidden truncate lg:inline">{item.label}</span>}
+        </Link>
+      </li>
+    );
+  };
+
+  // Desktop shows one clean list: the category names and their divisions are dropped,
+  // while the items themselves, their order and their highlighting stay exactly as they were.
+  if (desktop) {
+    const flat = groups.flatMap((g) => items.filter((i) => i.group === g));
+    return (
+      <nav>
+        <ul className="space-y-1">{flat.map(link)}</ul>
+      </nav>
+    );
+  }
+
   return (
     <nav className="space-y-4">
       {groups.map((g) => {
@@ -67,32 +106,7 @@ function SidebarLinks({ items, collapsed }: { items: NavItem[]; collapsed: boole
                 {t.nav.groups[g]}
               </p>
             )}
-            <ul className="space-y-1">
-              {list.map((item) => {
-                const active = isActive(item.to, item.tab, item.dept, item.key);
-                const Icon = item.icon;
-                return (
-                  <li key={item.key}>
-                    <Link
-                      to={scope(item.to) as NavItem["to"]}
-                      search={linkSearch(item)}
-                      title={item.label}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "tap group relative flex items-center justify-center gap-3 rounded-xl px-0 text-sm font-medium transition-all duration-200",
-                        wide && "lg:justify-start lg:px-3",
-                        active
-                          ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-glow"
-                          : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                      )}
-                    >
-                      <Icon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
-                      {wide && <span className="hidden truncate lg:inline">{item.label}</span>}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            <ul className="space-y-1">{list.map(link)}</ul>
           </div>
         );
       })}
@@ -110,7 +124,7 @@ function OnlinePill({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       className={cn(
         "tap flex items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
-        online ? "border-lime/40 bg-lime/15 text-lime" : "border-destructive/50 bg-destructive/20 text-navy-foreground",
+        online ? "border-success/40 bg-success/15 text-success" : "border-destructive/50 bg-destructive/20 text-navy-foreground",
       )}
       aria-label={t.shell.syncQueue}
     >
@@ -122,7 +136,7 @@ function OnlinePill({ onClick }: { onClick: () => void }) {
 }
 
 /** Bottom sheet listing every module the role can open (Android "More" pattern). */
-function MoreSheet({ open, onOpenChange, items }: { open: boolean; onOpenChange: (v: boolean) => void; items: NavItem[] }) {
+export function MoreSheet({ open, onOpenChange, items }: { open: boolean; onOpenChange: (v: boolean) => void; items: NavItem[] }) {
   const scope = useScopedPath();
   const isActive = useActive();
   const groups = Object.keys(t.nav.groups) as Array<keyof typeof t.nav.groups>;
@@ -207,8 +221,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const shellTenantId = useDb((s) => s.tenantId);
   const teaching = useTeachingWorkspace();
   const inTeaching = !!teaching;
-  const items = inTeaching ? teachingNavFor(teaching.student, teachersList, shellTenantId, tenantSlug, [], true) : workspaceNavFor(user?.role, inDepartment, selectedAssignment, departments);
-  const primary = inTeaching ? [...items.filter(item => item.key !== 'ld-back').slice(0, 3), ...items.filter(item => item.key === 'ld-back')] : workspacePrimaryNavFor(user?.role, inDepartment, selectedAssignment, departments);
+  const items = inTeaching ? teachingNavFor(teaching.student, teachersList, shellTenantId, tenantSlug, [], true) : workspaceNavFor(user?.role, inDepartment, selectedAssignment, departments, undefined, !!user?.teacherOnly);
+  const primary = inTeaching ? [...items.filter(item => item.key !== 'ld-back').slice(0, 3), ...items.filter(item => item.key === 'ld-back')] : workspacePrimaryNavFor(user?.role, inDepartment, selectedAssignment, departments, undefined, !!user?.teacherOnly);
   const signOut = useAskLogout();
   const wide = !collapsed;
 
@@ -234,7 +248,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Tablet rail + desktop sidebar (deep forest) */}
+      {/* Tablet rail + desktop sidebar (obsidian) */}
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-30 hidden w-20 shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground transition-[width] duration-300 md:flex",
@@ -301,7 +315,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className={cn("flex min-h-screen min-w-0 flex-col transition-[padding] duration-300 md:pl-20", !collapsed && "lg:pl-64")}>
-        {/* Top app bar (deep forest) */}
+        {/* Top app bar (obsidian) */}
         <header className="sticky top-0 z-20 flex h-14 items-center gap-1.5 border-b border-sidebar-border bg-navy-deep/95 px-2 text-navy-foreground backdrop-blur sm:gap-2 sm:px-4 md:h-16 md:px-5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <Link to={scope(home) as NavItem["to"]} search={(inTeaching ? { mode: 'teacher' } : {}) as never} className="shrink-0" aria-label={t.nav.dashboard}>

@@ -5,7 +5,7 @@ import { prepareScoreResults, type ScorePublication } from '@/lib/rules/score-pu
 import { Dialog, SafeDialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter, safeDialog } from '@/components/common/AdaptiveDialog';
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarClock, GraduationCap, NotebookPen, Plus, Trash2, UserRound } from "lucide-react";
+import { AlertTriangle, Ban, CalendarClock, GraduationCap, KeyRound, NotebookPen, Plus, Trash2, UserRound } from "lucide-react";
 import { useDb } from "@/stores/db";
 import { useCan, useCurrentUser } from "@/hooks/use-session";
 import { TeacherWorkspace } from "@/components/education/TeacherWorkspace";
@@ -27,6 +27,8 @@ import { t } from "@/i18n";
 import { useUrlTab } from "@/hooks/use-url-tab";
 import { BackToDashboard, OverviewCard, QuickActions, SectionLinks } from "@/components/dept/DeptUi";
 import { ClipboardCheck } from "lucide-react";
+import { ConfirmButton } from "@/components/common/ConfirmButton";
+import { CopyUsername } from "@/components/students/StudentProfile";
 
 const e = t.phase2.education;
 const c = t.phase2.common;
@@ -37,7 +39,7 @@ const DAYS: Weekday[] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const SESSION: TeacherSessionStatus[] = ["completed", "absent", "late"];
 const today = () => new Date().toISOString().slice(0, 10);
 
-type TeacherDraft = { id?: string; source?: "student" | "external"; studentId?: string; query?: string; fullName: string; phone: string; gender: Gender; status: TeacherStatus; classIds: string[]; levelKeys?: string[]; joinDate: string };
+type TeacherDraft = { id?: string; source?: "student" | "external"; studentId?: string; query?: string; username?: string; fullName: string; phone: string; gender: Gender; status: TeacherStatus; classIds: string[]; levelKeys?: string[]; joinDate: string };
 type LessonDraft = { id?: string; classId: string; level_id?: string | undefined; teacherId: string; subject: string; day: Weekday; start: string; end: string; room: string };
 
 export function EducationPage() {
@@ -74,6 +76,7 @@ function Education() {
   const [lessonBusy, setLessonBusy] = useState(false);
   const [publication, setPublication] = useState<ScorePublication | null>(null);
   const [publishBusy, setPublishBusy] = useState(false);
+  const [teacherCredentials, setTeacherCredentials] = useState<{ fullName: string; username: string; password: string } | null>(null);
 
   const tName = (id: string) => teachers.find((x) => x.id === id)?.fullName ?? "—";
   const cName = (id: string) => classes.find((x) => x.id === id)?.name ?? "—";
@@ -122,11 +125,35 @@ function Education() {
 
   const saveTeacher = () => {
     if (!teacherEdit) return;
-    const { source, query: _q, studentId, ...rest } = teacherEdit;
+    const { source, query: _q, studentId, username, ...rest } = teacherEdit;
     if (source === "student" && !studentId) { toast.error(e.registrationErrors.invalid); return; }
-    const res = useDb.getState().saveTeacher({ ...rest, ...(source === "student" && studentId ? { studentId } : {}) });
+    const res = useDb.getState().saveTeacher({ ...rest, ...(source === "student" && studentId ? { studentId } : {}) }, source !== "student" ? { username: username ?? "" } : undefined);
     if (!res.ok) { toast.error(res.error); return; }
+    if (!teacherEdit.id && source !== "student" && !res.value.studentId && res.value.userId) {
+      const account = useDb.getState().users.find((candidate) => candidate.id === res.value.userId);
+      if (account?.password) setTeacherCredentials({ fullName: account.fullName, username: account.username, password: account.password });
+    }
     toast.success(e.saved); setTeacherEdit(null);
+  };
+  const resetExternalTeacher = () => {
+    if (!teacherEdit?.id || teacherEdit.source === "student") return;
+    const current = teachers.find((teacher) => teacher.id === teacherEdit.id);
+    if (!current?.userId) { toast.error(t.errors.notFound); return; }
+    const password = useDb.getState().resetPassword(current.userId);
+    if (!password) { toast.error(t.toast.noPermission); return; }
+    const account = useDb.getState().users.find((candidate) => candidate.id === current.userId);
+    setTeacherEdit(null);
+    setTeacherCredentials({ fullName: current.fullName, username: account?.username ?? "", password });
+  };
+  const toggleTeacherAppointment = () => {
+    if (!teacherEdit?.id) return;
+    const current = teachers.find((teacher) => teacher.id === teacherEdit.id);
+    if (!current) { toast.error(t.errors.notFound); return; }
+    const status: TeacherStatus = current.status === "active" ? "inactive" : "active";
+    const result = useDb.getState().saveTeacher({ ...current, status });
+    if (!result.ok) { toast.error(result.error); return; }
+    setTeacherEdit({ ...teacherEdit, status });
+    toast.success(status === "active" ? e.appointmentRestored : e.appointmentEnded);
   };
   const saveLesson = async () => {
     if (!lessonEdit || !activeYear || lessonBusy) return;
@@ -205,7 +232,7 @@ function Education() {
         <Records headers={[e.name, e.code, e.classes, e.status]} emptyTitle={e.noTeachers}
           rows={teachers.map((tc) => ({
             id: tc.id,
-            ...(assign ? { onOpen: () => setTeacherEdit({ id: tc.id, fullName: tc.fullName, phone: tc.phone, gender: tc.gender, status: tc.status, classIds: tc.classIds, ...(tc.levelKeys ? { levelKeys: tc.levelKeys } : {}), joinDate: tc.joinDate }) } : {}),
+            ...(assign ? { onOpen: () => setTeacherEdit({ id: tc.id, source: tc.studentId ? "student" : "external", ...(tc.studentId ? { studentId: tc.studentId } : { username: users.find(account => account.id === tc.userId)?.username ?? "" }), fullName: tc.fullName, phone: tc.phone, gender: tc.gender, status: tc.status, classIds: tc.classIds, ...(tc.levelKeys ? { levelKeys: tc.levelKeys } : {}), joinDate: tc.joinDate }) } : {}),
             cells: [tc.fullName, tc.code, tc.classIds.map(cName).join("፣ ") || "—", <StatusBadge label={e.statuses[tc.status]} tone={tc.status === "active" ? "success" : "muted"} />],
           }))} />
       )}
@@ -274,16 +301,37 @@ function Education() {
                 ))}
               </div>
             </div>
+          ) : teacherEdit.source === "student" ? (
+            <div className="rounded-xl border bg-muted/40 p-3">
+              <p className="break-words font-semibold text-navy">{teacherEdit.fullName}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{e.studentProfileProtected}</p>
+            </div>
           ) : (
             <Text label={e.name} value={teacherEdit.fullName} onChange={(v) => setTeacherEdit({ ...teacherEdit, fullName: v })} required />
           )}
-          {!teacherEdit.id && teacherEdit.source === "external" && <p className="text-xs text-muted-foreground">{e.teachersPage}</p>}
+          {teacherEdit.source === "external" && <Text label={e.usernameOptional} value={teacherEdit.username ?? ""} onChange={(v) => setTeacherEdit({ ...teacherEdit, username: v.replace(/\s+/g, "") })} />}
+          {!teacherEdit.id && teacherEdit.source === "external" && <p className="text-xs text-muted-foreground">{e.autoCredentials}</p>}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Text label={e.phone} type="tel" value={teacherEdit.phone} onChange={(v) => setTeacherEdit({ ...teacherEdit, phone: v })} />
-            <Field label={e.gender}><select className={selectClass} value={teacherEdit.gender} onChange={(ev) => setTeacherEdit({ ...teacherEdit, gender: ev.target.value as Gender })}><option value="M">{c.M}</option><option value="F">{c.F}</option></select></Field>
-            <Field label={e.status}><select className={selectClass} value={teacherEdit.status} onChange={(ev) => setTeacherEdit({ ...teacherEdit, status: ev.target.value as TeacherStatus })}><option value="active">{e.statuses.active}</option><option value="inactive">{e.statuses.inactive}</option></select></Field>
-            <Field label={e.joinDate}><DateField value={teacherEdit.joinDate} onChange={(joinDate) => setTeacherEdit({ ...teacherEdit, joinDate })} /></Field>
+            {teacherEdit.source !== "student" && <>
+              <Text label={e.phone} type="tel" value={teacherEdit.phone} onChange={(v) => setTeacherEdit({ ...teacherEdit, phone: v })} />
+              <Field label={e.gender}><select aria-label={e.gender} className={selectClass} value={teacherEdit.gender} onChange={(ev) => setTeacherEdit({ ...teacherEdit, gender: ev.target.value as Gender })}><option value="M">{c.M}</option><option value="F">{c.F}</option></select></Field>
+            </>}
+            <Field label={e.status}><select aria-label={e.status} className={selectClass} value={teacherEdit.status} onChange={(ev) => setTeacherEdit({ ...teacherEdit, status: ev.target.value as TeacherStatus })}><option value="active">{e.statuses.active}</option><option value="inactive">{e.statuses.inactive}</option></select></Field>
+            {teacherEdit.source !== "student" && <Field label={e.joinDate}><DateField value={teacherEdit.joinDate} onChange={(joinDate) => setTeacherEdit({ ...teacherEdit, joinDate })} /></Field>}
           </div>
+          {teacherEdit.id && <>
+            <section aria-label={e.teachingHistory} className="min-w-0 space-y-3 rounded-xl border bg-muted/30 p-3">
+              <div><h3 className="font-semibold text-navy">{e.teachingHistory}</h3><p className="mt-1 text-sm text-muted-foreground">{e.historyPreserved}</p></div>
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <div><dt className="text-muted-foreground">{e.scheduledLessons}</dt><dd className="font-semibold">{lessons.filter((lesson) => lesson.teacherId === teacherEdit.id).length}</dd></div>
+                <div><dt className="text-muted-foreground">{e.attendanceRecords}</dt><dd className="font-semibold">{records.filter((record) => record.teacherId === teacherEdit.id).length}</dd></div>
+              </dl>
+            </section>
+            <div className="grid min-w-0 gap-2 rounded-xl border p-3 sm:grid-cols-2">
+              {teacherEdit.source === "external" && <ConfirmButton label={e.resetPassword} question={e.resetPasswordConfirm} icon={<KeyRound className="h-4 w-4" />} onConfirm={resetExternalTeacher} />}
+              <ConfirmButton label={teacherEdit.status === "active" ? e.endAppointment : e.reappoint} question={teacherEdit.status === "active" ? e.endAppointmentConfirm : e.reappointConfirm} icon={teacherEdit.status === "active" ? <Ban className="h-4 w-4" /> : <UserRound className="h-4 w-4" />} danger={teacherEdit.status === "active"} onConfirm={toggleTeacherAppointment} />
+            </div>
+          </>}
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium text-navy">{e.classes}</legend>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -309,6 +357,10 @@ function Education() {
           </fieldset>
         </Editor>
       )}
+
+      <Dialog open={!!teacherCredentials} onOpenChange={(open) => { if (!open) setTeacherCredentials(null); }}>
+        {teacherCredentials && <SafeDialogContent data-testid="teacher-credentials-dialog"><DialogHeader className={safeDialog.header}><DialogTitle>{e.teacherCredentialsTitle}</DialogTitle><DialogDescription>{e.teacherCredentialsHint}</DialogDescription></DialogHeader><DialogBody><dl className="min-w-0 space-y-3 break-all"><div><dt className="text-sm text-muted-foreground">{e.name}</dt><dd className="font-medium">{teacherCredentials.fullName}</dd></div><div><dt className="text-sm text-muted-foreground">{e.username}</dt><dd><CopyUsername value={teacherCredentials.username} /></dd></div><div><dt className="text-sm text-muted-foreground">{e.initialPassword}</dt><dd><CopyUsername value={teacherCredentials.password} label={e.initialPassword} /></dd></div></dl></DialogBody><DialogFooter className={safeDialog.footer}><Button className="tap" onClick={() => setTeacherCredentials(null)}>{e.done}</Button></DialogFooter></SafeDialogContent>}
+      </Dialog>
 
       {lessonEdit && assign && (
         <Editor title={lessonEdit.id ? e.editLesson : e.addLesson} close={() => setLessonEdit(null)} submit={saveLesson} busy={false}>

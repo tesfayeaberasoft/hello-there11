@@ -60,7 +60,7 @@ export function StudentLeadershipCard() {
               </div>
             </div>
             <Button asChild className="tap mt-3 h-auto w-full whitespace-normal sm:w-auto">
-              <Link to={scope("/dashboard") as "/dashboard"} search={{ mode: "teacher" } as never} data-testid="open-teacher-workspace">
+              <Link to={scope("/education") as "/education"} search={{ mode: "teacher" } as never} data-testid="open-teacher-workspace">
                 <span className="min-w-0 break-words">{L.openTeaching}</span><ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
               </Link>
             </Button>

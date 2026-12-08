@@ -36,7 +36,7 @@ export interface User {
   schoolSlug?: string;
   /** On-device prototype credential; seeded sample accounts fall back to the demo password. */
   password?: string;
-  /** Account created for a newly registered teacher; the chairperson still has to set username and password. */
+  /** Legacy staff account awaiting its first username and password. */
   credentialsPending?: boolean;
   /** External teachers registered through Education use only the teacher workspace. */
   teacherOnly?: boolean;

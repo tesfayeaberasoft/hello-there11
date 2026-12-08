@@ -379,9 +379,9 @@ describe("targeted communication and department announcements", () => {
     const primaryTabs = screen.getByTestId("announcement-primary-tabs");
     const filters = screen.getByTestId("announcement-filters");
     expect(primaryTabs.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole("button", { name: "ሁሉም" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "ያልተነበበ" }).getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByTestId("announcement-publish")).toBeVisible();
+    expect(screen.getByRole("button", { name: "ሁሉም" })).toHaveClass("h-8", "bg-slate-950");
+    expect(screen.getByRole("button", { name: "ያልተነበበ" })).toHaveClass("h-8", "bg-slate-200");
+    expect(screen.getByTestId("announcement-publish")).toHaveClass("bg-emerald-600");
     expect(screen.queryByText("የተላከ")).toBeNull();
     expect(screen.queryByText("የደረሰ")).toBeNull();
     expect(screen.queryByText(sent.title)).toBeNull();
@@ -968,6 +968,27 @@ describe("student leader department announcement workspaces", () => {
     fireEvent.click(screen.getByRole("button", { name: /የላኳቸው/ }));
     expect(screen.getByText(sentMessage.title)).toBeTruthy();
     expect(screen.queryByText(unreadLeadership.title)).toBeNull();
+  });
+
+  it.each(["communication", "arts", "mezmur", "development"] as const)("delivers a Chairperson announcement to the active %s student head", key => {
+    const { school, pupil, department } = workspaceFixtures(key);
+    const chairperson = makeUser(school, "chairperson-account", "school_manager");
+    useDb.setState({ users: [...useDb.getState().users, chairperson] });
+    act(() => useAuth.getState().setSession(chairperson.id, "chairperson-session", school.slug));
+    const published = useDb.getState().addAnnouncement({
+      tenant_id: school.id,
+      schoolSlug: school.slug,
+      title: `ከሰብሳቢው ለ${key}`,
+      body: "የክፍሉ ኃላፊ ይህን ማስታወቂያ ያይ",
+      priority: "normal",
+      targetType: "department",
+      targetIds: [department.id],
+      departmentId: department.id,
+    });
+    expect(published.ok).toBe(true);
+    act(() => useAuth.getState().setSession(pupil.id, `${key}-recipient-session`, school.slug));
+    render(<AnnouncementsPage departmentId={department.id} />);
+    expect(screen.getByText(`ከሰብሳቢው ለ${key}`)).toBeTruthy();
   });
 
   it("keeps student messages on the student page and sent messages in department management", () => {

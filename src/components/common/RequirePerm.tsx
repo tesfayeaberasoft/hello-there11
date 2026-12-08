@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "@/hooks/use-session";
 import { useScopedPath } from "@/hooks/use-scoped-path";
 import { can, type Permission } from "@/lib/permissions";
-import { hasTeachingResponsibility } from '@/lib/rules/teacher-registration';
+import { hasTeachingResponsibility, teacherPermissionAllowed } from '@/lib/rules/teacher-registration';
 import { useDb } from '@/stores/db';
 import { useAuth } from '@/stores/auth';
 import { t } from "@/i18n";
@@ -18,7 +18,7 @@ export function RequirePerm({ perm, children }: { perm: Permission | Permission[
   const teachers = useDb(s => s.teachers);
   const tenantId = useDb(s => s.tenantId);
   const slug = useAuth(s => s.tenantSlug);
-  if (perms.some(p => user?.teacherOnly ? user.role === 'teacher' && p === 'education.view' : can(user?.role, p) || (p === 'education.view' && user?.role === 'student' && hasTeachingResponsibility(user, teachers, tenantId, slug)))) return <>{children}</>;
+  if (perms.some(p => teacherPermissionAllowed(user, p) || (p === 'education.view' && user?.role === 'student' && hasTeachingResponsibility(user, teachers, tenantId, slug)))) return <>{children}</>;
   return (
     <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 rounded-2xl border bg-card p-8 text-center shadow-card">
       <span className="grid h-14 w-14 place-items-center rounded-2xl bg-destructive/12 text-destructive">

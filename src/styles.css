@@ -1,21 +1,17 @@
 /*
- * Tailwind v4 entry. Ethiopic fonts are bundled locally for offline use.
+ * Tailwind v4 entry. Fonts load via <link> in src/routes/__root.tsx.
  */
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
 @import "@fontsource/noto-sans-ethiopic/ethiopic-400.css";
-@import "@fontsource/noto-sans-ethiopic/ethiopic-500.css";
-@import "@fontsource/noto-sans-ethiopic/ethiopic-600.css";
 @import "@fontsource/noto-sans-ethiopic/ethiopic-700.css";
-@import "@fontsource/noto-serif-ethiopic/ethiopic-600.css";
-@import "@fontsource/noto-serif-ethiopic/ethiopic-700.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Noto Sans Ethiopic", "Abyssinica SIL", "Ebrima", "Nyala", system-ui, sans-serif;
-  --font-display: "Noto Serif Ethiopic", "Noto Sans Ethiopic", "Abyssinica SIL", "Ebrima", serif;
+  --font-sans: "Noto Sans Ethiopic", "Nyala", system-ui, sans-serif;
+  --font-display: "Noto Serif Ethiopic", "Noto Sans Ethiopic", serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -78,92 +74,85 @@
   --color-orange: var(--orange);
   --color-sky: var(--sky);
   --color-lime: var(--lime);
-  --color-lime-deep: var(--lime-deep);
-  --color-lime-foreground: var(--lime-foreground);
   --color-surface: var(--surface);
   --color-border-warm: var(--border-warm);
   --color-canvas-deep: var(--canvas-deep);
 }
 
 :root {
-  --radius: 0.875rem;
+  --radius: 0.5rem;
 
-  /* Deep forest structure. Legacy token names stay stable for every module. */
-  --navy: oklch(0.378 0.077 168.94); /* #064E3B */
-  --navy-deep: oklch(0.266 0.065 152.934); /* #052E16 */
-  --navy-foreground: oklch(0.982 0.006 145);
-  --obsidian-raised: oklch(0.432 0.095 166.913); /* #065F46 */
-
-  /* Vibrant orange brand actions; the deep step keeps white text WCAG AA. */
-  --brand: oklch(0.705 0.213 47.604); /* #F97316 */
-  --brand-deep: oklch(0.553 0.195 38.402); /* #C2410C */
-  --brand-glow: oklch(0.75 0.183 55.934);
-  --brand-foreground: oklch(0.21 0.034 264.665); /* #111827 on bright orange */
-
-  /* Lime is bright by design; deep steps carry small text on light surfaces. */
-  --lime: oklch(0.841 0.238 128.85); /* #A3E635 */
-  --lime-deep: oklch(0.532 0.131 131.5); /* #4D7C0F */
-  --lime-foreground: var(--navy-deep);
-  --success: oklch(0.527 0.154 150.069); /* #15803D */
+  /* Obsidian surfaces (navy tokens kept as names for compatibility) */
+  --navy: oklch(0.21 0.032 264.7);
+  --navy-deep: oklch(0.159 0.009 264.3);
+  --navy-foreground: oklch(0.985 0.002 247.84);
+  --obsidian-raised: oklch(0.235 0.014 265);
+  /* Signature orange */
+  --brand: oklch(0.705 0.187 47.6);
+  --brand-deep: oklch(0.646 0.194 41.1);
+  --brand-glow: oklch(0.758 0.159 55.9);
+  --brand-foreground: oklch(1 0 0);
+  --success: oklch(0.62 0.16 150);
   --success-foreground: oklch(0.99 0 0);
-  --warning: oklch(0.828 0.111 74.4);
-  --warning-foreground: oklch(0.429 0.124 39);
-  --gold: oklch(0.828 0.111 74.4);
-  --gold-foreground: oklch(0.429 0.124 39);
-  --rose: oklch(0.577 0.245 27.325); /* #DC2626 */
-  --teal: var(--navy);
-  --orange: var(--brand-deep);
-  --sky: var(--brand-deep);
-  --surface: oklch(0.955 0.012 135);
+  --warning: oklch(0.79 0.16 78);
+  --warning-foreground: oklch(0.26 0.06 60);
+  --gold: oklch(0.84 0.16 84);
+  --gold-foreground: oklch(0.27 0.06 65);
+  --rose: oklch(0.6 0.2 35);
+  --teal: oklch(0.21 0.032 264.7);
+  --orange: oklch(0.72 0.18 50);
+  --sky: oklch(0.705 0.187 47.6);
+  --lime: oklch(0.8 0.15 75);
+  --surface: oklch(0.967 0.003 264.54);
 
-  --background: oklch(0.979 0.006 135);
-  --foreground: oklch(0.21 0.034 264.665);
+  --background: oklch(0.985 0.002 247.84);
+  --foreground: oklch(0.21 0.032 264.7);
   --card: oklch(1 0 0);
-  --card-foreground: var(--foreground);
-  --popover: var(--card);
-  --popover-foreground: var(--foreground);
+  --card-foreground: oklch(0.21 0.032 264.7);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.032 264.7);
   --primary: var(--brand-deep);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.951 0.027 128);
-  --secondary-foreground: var(--navy-deep);
-  --muted: oklch(0.956 0.01 135);
-  --muted-foreground: oklch(0.446 0.03 260);
-  --accent: oklch(0.963 0.025 70);
-  --accent-foreground: oklch(0.47 0.157 37.3);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.869 0.018 135);
-  --input: oklch(0.82 0.025 135);
-  --ring: var(--brand-deep);
+  --primary-foreground: var(--brand-foreground);
+  --secondary: oklch(0.967 0.003 264.54);
+  --secondary-foreground: var(--navy);
+  --muted: oklch(0.967 0.003 264.54);
+  --muted-foreground: oklch(0.551 0.023 264.4);
+  --accent: oklch(0.98 0.016 73.68);
+  --accent-foreground: oklch(0.553 0.174 38.4);
+  --destructive: oklch(0.58 0.22 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.928 0.006 264.53);
+  --input: oklch(0.928 0.006 264.53);
+  --ring: var(--brand);
   --chart-1: var(--brand);
   --chart-2: var(--navy);
-  --chart-3: var(--lime-deep);
+  --chart-3: var(--gold);
   --chart-4: var(--success);
-  --chart-5: var(--gold);
+  --chart-5: var(--brand-deep);
   --sidebar: var(--navy-deep);
-  --sidebar-foreground: oklch(0.9 0.018 145);
+  --sidebar-foreground: oklch(0.88 0.01 75);
   --sidebar-primary: var(--brand);
-  --sidebar-primary-foreground: var(--brand-foreground);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: var(--obsidian-raised);
-  --sidebar-accent-foreground: var(--navy-foreground);
-  --sidebar-border: oklch(0.9 0.025 145 / 0.16);
-  --border-warm: oklch(0.828 0.111 74.4);
-  --canvas-deep: oklch(0.925 0.025 135);
-  --sidebar-ring: var(--brand-glow);
+  --sidebar-accent-foreground: oklch(0.99 0.005 75);
+  --sidebar-border: oklch(1 0 0 / 0.08);
+  --border-warm: oklch(0.901 0.073 70.7);
+  --canvas-deep: oklch(0.967 0.003 264.54);
+  --sidebar-ring: var(--brand);
 
-  --gradient-hero: radial-gradient(105% 85% at 88% 0%, color-mix(in oklab, var(--brand) 38%, transparent) 0%, transparent 56%),
-    radial-gradient(80% 70% at 0% 100%, color-mix(in oklab, var(--lime) 18%, transparent) 0%, transparent 62%),
-    linear-gradient(155deg, var(--obsidian-raised) 0%, var(--navy) 44%, var(--navy-deep) 100%);
-  --gradient-brand: linear-gradient(135deg, var(--brand-glow) 0%, var(--brand) 48%, var(--brand-deep) 100%);
-  --gradient-gold: linear-gradient(135deg, var(--lime) 0%, var(--brand) 100%);
-  --shadow-card: 0 1px 2px oklch(0.266 0.065 152.934 / 0.05), 0 5px 18px -10px oklch(0.266 0.065 152.934 / 0.16);
-  --shadow-lift: 0 2px 4px oklch(0.266 0.065 152.934 / 0.06), 0 18px 36px -18px oklch(0.266 0.065 152.934 / 0.26);
-  --shadow-glow: 0 8px 22px -10px color-mix(in oklab, var(--brand-deep) 58%, transparent);
-  --shadow-fab: 0 6px 16px -4px color-mix(in oklab, var(--brand-deep) 48%, transparent), 0 2px 6px oklch(0.266 0.065 152.934 / 0.2);
-  --shadow-bar: 0 -1px 0 var(--border), 0 -8px 24px -12px oklch(0.266 0.065 152.934 / 0.2);
+  --gradient-hero: radial-gradient(110% 85% at 88% 0%, oklch(0.7 0.19 45 / 0.42) 0%, transparent 55%),
+    radial-gradient(80% 70% at 0% 100%, oklch(0.84 0.16 84 / 0.16) 0%, transparent 60%),
+    linear-gradient(160deg, var(--obsidian-raised) 0%, var(--navy-deep) 100%);
+  --gradient-brand: linear-gradient(135deg, var(--brand-glow) 0%, var(--brand) 45%, var(--brand-deep) 100%);
+  --gradient-gold: linear-gradient(135deg, var(--gold) 0%, var(--brand) 100%);
+  --shadow-card: 0 1px 2px oklch(0.21 0.034 264.67 / 0.05), 0 4px 16px -8px oklch(0.21 0.034 264.67 / 0.08);
+  --shadow-lift: 0 2px 4px oklch(0.21 0.034 264.67 / 0.06), 0 16px 32px -16px oklch(0.21 0.034 264.67 / 0.18);
+  --shadow-glow: 0 8px 22px -10px color-mix(in oklab, var(--brand-deep) 65%, transparent);
+  --shadow-fab: 0 6px 16px -4px color-mix(in oklab, var(--brand-deep) 55%, transparent), 0 2px 6px oklch(0.21 0.034 264.67 / 0.18);
+  --shadow-bar: 0 -1px 0 var(--border), 0 -8px 24px -12px oklch(0.21 0.034 264.67 / 0.12);
   /* Photo-specific tones preserve the real church while blending its surroundings. */
-  --login-photo-shade: linear-gradient(135deg, color-mix(in oklab, var(--navy-deep) 88%, transparent) 0%, color-mix(in oklab, var(--navy) 72%, transparent) 55%, color-mix(in oklab, var(--brand-deep) 42%, transparent) 100%);
-  --login-photo-warmth: linear-gradient(125deg, color-mix(in oklab, var(--brand) 18%, transparent), transparent 55%, color-mix(in oklab, var(--lime) 12%, transparent));
+  --login-photo-shade: linear-gradient(to bottom, color-mix(in oklab, var(--navy-deep) 85%, transparent) 0%, color-mix(in oklab, var(--navy-deep) 12%, transparent) 34%, color-mix(in oklab, var(--navy-deep) 18%, transparent) 52%, var(--navy-deep) 100%);
+  --login-photo-warmth: linear-gradient(125deg, color-mix(in oklab, var(--brand) 16%, transparent), transparent 55%, color-mix(in oklab, var(--gold) 10%, transparent));
   --login-photo-edge: linear-gradient(to bottom, transparent 78%, var(--card) 100%);
   --login-photo-side: linear-gradient(to right, transparent 86%, var(--card) 100%);
 }
@@ -173,8 +162,7 @@
     border-color: var(--color-border);
   }
   ::selection {
-    background: color-mix(in oklab, var(--lime) 45%, transparent);
-    color: var(--navy-deep);
+    background: oklch(0.7 0.19 45 / 0.3);
   }
   html {
     -webkit-tap-highlight-color: transparent;
@@ -183,20 +171,15 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    line-height: 1.7;
+    line-height: 1.6;
     overflow-x: hidden;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
   }
   h1, h2, h3 {
     font-family: var(--font-display);
     color: var(--navy);
-    line-height: 1.45;
-    overflow-wrap: break-word;
-  }
-  button, input, textarea, select {
-    font-family: inherit;
     line-height: 1.6;
+    letter-spacing: 0;
+    overflow-wrap: break-word;
   }
 }
 
@@ -306,10 +289,10 @@
   transform: none;
 }
 .login-photo-shade {
-  background: var(--login-photo-shade);
+  background: linear-gradient(135deg, rgba(11, 13, 17, 0.85) 0%, rgba(18, 21, 28, 0.78) 55%, rgba(234, 88, 12, 0.45) 100%);
   backdrop-filter: blur(2px);
 }
-.login-photo-vignette { background: radial-gradient(65% 45% at 15% 100%, color-mix(in oklab, var(--brand) 24%, transparent), transparent 100%); }
+.login-photo-vignette { background: radial-gradient(65% 45% at 15% 100%, rgba(234, 88, 12, 0.2), transparent 100%); }
 .login-brand { animation: fade-up 0.65s ease both; }
 .login-form { animation: fade-up 0.7s 0.15s ease both; }
 .login-controls input { font-size: 16px; }
@@ -330,7 +313,7 @@
   }
 }
 
-/* Deep forest table headers everywhere (unlayered so it wins over muted header text). */
+/* Obsidian table headers everywhere (unlayered so it wins over per-page muted header text). */
 thead tr {
   background: var(--navy);
   border-color: var(--navy) !important;
@@ -347,7 +330,7 @@ tbody tr:hover {
 thead tr th:first-child { border-top-left-radius: 0.625rem; }
 thead tr th:last-child { border-top-right-radius: 0.625rem; }
 
-/* Crisp neutral card system: hairline border, warm orange hover edge. */
+/* Crisp white card system: hairline border, warm hover edge. */
 @utility card-orange {
   border: 1px solid var(--border);
   transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
@@ -359,7 +342,7 @@ thead tr th:last-child { border-top-right-radius: 0.625rem; }
   border: 1px solid var(--border);
   box-shadow: var(--shadow-card);
   transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
-  &:hover { transform: translateY(-2px); border-color: var(--border-warm); box-shadow: var(--shadow-lift); }
+  &:hover { border-color: var(--border-warm); box-shadow: var(--shadow-lift); }
 }
 @utility shadow-fab {
   box-shadow: var(--shadow-fab);

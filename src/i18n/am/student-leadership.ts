@@ -7,7 +7,7 @@ export const studentLeadership = {
   openDepartment: "የክፍሌን ዳሽቦርድ ክፈት",
   teachingRole: "መምህርነት",
   teachingDept: "ትምህርትና ሥልጠና",
-  openTeaching: "የመምህር ገጼን ክፈት",
+  openTeaching: "የመምህርነቴ ገጽ",
   backToStudent: "ወደ ተማሪ ዳሽቦርድ ተመለስ",
   position: "የኃላፊነት ቦታ",
   department: "ክፍል",

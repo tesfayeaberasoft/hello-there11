@@ -31,6 +31,8 @@ use the editor.
 
 ## Project rules
 
+- Period locks and audit projections follow `src/features/historical-data/AGENTS.md` to protect history.
+
 - Score publication stores immutable tenant/class/year/level batches through the REST/IndexedDB pipeline; student dialogs select only the signed-in student's published snapshot, so later draft edits stay private until republished.
 
 - School entry redirects run in a browser-only index route with tenant-matched session checks; tenant consumers subscribe to school records through the parent context so persisted registrations and edits stay reactive.
@@ -60,6 +62,7 @@ use the editor.
 - Non-demo schools start with empty Phase 3 department records (no generic samples); store v10 strips untouched `${tenantId}-p3-*` samples, so new schools never show identical ግንኙነት/ኪነ-ጥበብ/መዝሙር/ጸሐፊ report rows.
 
 - Teacher assignments are canonical education records mirrored to class/account links; teacher, schedule, score, and credential mutations validate the active session scope before writing, so stale links or school switches cannot grant access.
+- External teacher login edits use the pure registration username resolver before the existing atomic teacher/account store update; omitted credentials preserve appointment-only edits and student-linked accounts remain untouched.
 
 - Dashboard dialog triggers accept the shared hero action classes, with wrapping labels and auto-height buttons, so personal actions remain inside the banner at narrow widths.
 
@@ -72,3 +75,5 @@ use the editor.
 - Development leadership home reuses the role-aware DashboardPage under the existing workspace provider; projects use `tab=projects`, and shared tab/department matching keeps all navigation surfaces mutually exclusive.
 - Student teaching mode uses `?mode=teacher` across existing teacher pages under TeachingWorkspaceBoundary; its live tenant-scoped presentation actor never changes the saved identity, and attendance writes independently revalidate canonical teaching assignments so revocation also blocks offline replay.
 - Department heads must be active student accounts of a registered student in the same school (`eligibleDepartmentHeads`); legacy unlinked sample heads are stripped by `cleanOrphanDepartmentHeads` (seed + store v15), handing their tasks/announcements to the chairperson so nothing is orphaned.
+
+- Cross-module visual refinements belong in shared UI/common primitives and semantic CSS tokens; preserve their event handlers and domain adapters so presentation changes cannot alter scoped workflows.

@@ -1,5 +1,12 @@
+import type { HistoryMutation } from "@/features/historical-data/types/part2";
+import { historyMutationError } from "@/features/historical-data/rules/part2Rules";
+import { historicalRawData } from "@/features/historical-data/services/historicalDataService";
+import { datePeriodLocked, isPeriodLocked } from "@/features/historical-data/rules/part3Rules";
+import { academicYearOf } from "@/features/historical-data/rules/historicalRules";
+import type { PeriodKind } from "@/features/historical-data/types/part3";
+import { toast } from "sonner";
 import { cleanOrphanDepartmentHeads } from "@/lib/rules/department-head-cleanup";
-import { studentTeacherIdentity, studentTeachingActor } from "@/lib/rules/teacher-registration";
+import { externalTeacherUsername, resolveExternalTeacherUsername, studentTeacherIdentity, studentTeachingActor } from "@/lib/rules/teacher-registration";
 import type { Phase3Record } from "@/types/phase3";
 import type { MembershipEnrollment, MembershipEvent, StudentDocument } from "@/features/membership/types/membership.types";
 import type { LeadershipAssignment, LeadershipPolicy, LeadershipPosition } from "@/features/leadership/types/leadership.types";
@@ -113,6 +120,7 @@ const correctionMessage: Record<CorrectionError, string> = {
 };
 
 export interface DbData {
+  historyMutations: HistoryMutation[];
   membershipEnrollments: MembershipEnrollment[];
   membershipEvents: MembershipEvent[];
   studentDocuments: StudentDocument[];
@@ -160,6 +168,7 @@ export interface DbData {
 export function seedData(): DbData {
   const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
   const data: DbData = clone({
+    historyMutations: [],
     membershipEnrollments: [],
     membershipEvents: [],
     studentDocuments: [],
@@ -501,6 +510,7 @@ interface DbActions {
   activateTenant: (school: School | null, manager?: User) => void;
   resetDemo: () => void;
   restoreReportDemo: () => boolean;
+  saveHistoryMutation: (mutation: HistoryMutation) => Result;
   savePhase3: (record: Phase3Record) => Result<Phase3Record>;
   markPhase3Read: (id: string) => Result;
   logAudit: (module: string, action: string, entity: string, entityId: string, details: string) => void;
@@ -542,7 +552,7 @@ interface DbActions {
   assignStudentLeader: (input: Omit<LeadershipAssignment, "tenant_id" | "status"> & { status?: "active" }) => Result<LeadershipAssignment>;
   transferStudentLeader: (assignmentId: string, input: Omit<LeadershipAssignment, "tenant_id" | "status" | "startDate" | "endDate" | "reason" | "transferredToId"> & { transferDate: string }) => Result<LeadershipAssignment>;
   endStudentLeadership: (assignmentId: string, input: { endDate: string; status: "completed" | "removed"; reason: string; approvedBy?: string; notes?: string }) => Result;
-  saveTeacher: (input: Omit<Teacher, "id" | "tenant_id" | "code"> & { id?: string }) => Result<Teacher>;
+  saveTeacher: (input: Omit<Teacher, "id" | "tenant_id" | "code"> & { id?: string }, opts?: { username?: string }) => Result<Teacher>;
   saveSchedule: (input: Omit<LessonSchedule, "id" | "tenant_id"> & { id?: string }) => Result<LessonSchedule>;
   removeSchedule: (id: string) => Result;
   recordTeacherAttendance: (input: { teacherId: string; date: string; status: TeacherSessionStatus; scheduleId?: string }) => Result;
@@ -696,6 +706,7 @@ function stripBajaSeedFromTenant(data: Partial<DbData>): void {
 /** Upgrades saved on-device data from older versions (v1 had a separate "admin" role). */
 export function migrateDbData(persisted: unknown, version: number, tenantSlug: string | null = null): DbData {
   const data = (persisted ?? {}) as Partial<DbData>;
+  data.historyMutations ??= [];
   data.scorePublications ??= [];
   if (version < 2) {
     const toManager = <T extends { role?: string }>(x: T): T => (x.role === "admin" ? { ...x, role: "manager" } : x);
@@ -803,6 +814,17 @@ export const useDb = create<DbState>()(
         set((s) => ({ auditLogs: [log, ...s.auditLogs] }));
       };
       const nextRef = () => `ግብ-${String(get().transactions.length + 1).padStart(4, "0")}`;
+      const lockedYear = (kind: PeriodKind, yearId?: string, date?: string): boolean => {
+        const state = get();
+        if (!state.tenantId || !state.tenantSlug) return false;
+        const ctx = { tenantId: state.tenantId, schoolSlug: state.tenantSlug, role: schoolActor(state)?.role };
+        const data = historicalRawData(ctx, state.historyMutations, state);
+        const year = yearId ? state.academicYears.find(y => y.id === yearId) : undefined;
+        return year ? isPeriodLocked(data, ctx, kind, academicYearOf(year.startDate)) : date ? datePeriodLocked(data, ctx, kind, date) : false;
+      };
+      const classLocked = (id: string | undefined) => lockedYear("academic", get().classes.find(c => c.id === id)?.academicYearId);
+      const studentLocked = (id: string) => classLocked(get().students.find(s => s.id === id)?.classId);
+      const blockVoid = (locked: boolean) => { if (locked) toast.error(t.history.errors.locked); return locked; };
       const announcementError = (announcement: Announcement): string | null => {
         const state = get();
         const actor = schoolActor(state);
@@ -1070,7 +1092,13 @@ export const useDb = create<DbState>()(
         resetPassword: (id) => {
           const state = get();
           const target = state.users.find((user) => user.id === id);
-          if (target?.role === "teacher" && (!can(schoolActor(state)?.role, "admin.users") || (state.tenantSlug && !inTenant(target, { id: state.tenantId ?? DEFAULT_TENANT_ID, slug: state.tenantSlug })))) return "";
+          if (target?.role === "teacher") {
+            const actor = schoolActor(state, "education");
+            const tenantId = state.tenantId ?? DEFAULT_TENANT_ID;
+            const externalTeacher = state.teachers.some(row => row.userId === id && row.tenant_id === tenantId && !row.studentId);
+            const allowed = can(actor?.role, "admin.users") || (externalTeacher && canAssignTeachers(actor?.role));
+            if (!allowed || (state.tenantSlug && !inTenant(target, { id: tenantId, slug: state.tenantSlug }))) return "";
+          }
           const temp = generateTempPassword();
           set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, password: temp, failedLogins: 0, mustChangePassword: true } : u)) }));
           const linked = get().users.find((x) => x.id === id)?.studentId;
@@ -1081,6 +1109,7 @@ export const useDb = create<DbState>()(
           return temp;
         },
         setStudentActive: (id, active) => {
+          if (blockVoid(studentLocked(id))) return;
           set((s) => ({
             students: s.students.map((x) => (x.id === id ? { ...x, status: active ? "active" : "inactive" } : x)),
             users: s.users.map((u) => (u.studentId === id ? { ...u, active } : u)),
@@ -1117,6 +1146,7 @@ export const useDb = create<DbState>()(
           audit("የትምህርት ዘመን", "መፍጠር", "የትምህርት ዘመን", year.id, year.name);
         },
         activateAcademicYear: (id) => {
+          if (blockVoid(lockedYear("academic", id))) return;
           set((s) => ({
             academicYears: s.academicYears.map((y) =>
               y.id === id ? { ...y, status: "active" } : y.status === "active" ? { ...y, status: "closed" } : y,
@@ -1127,12 +1157,14 @@ export const useDb = create<DbState>()(
         closeAcademicYear: (id) => {
           const y = get().academicYears.find((x) => x.id === id);
           if (!y) return fail(t.errors.notFound);
+          if (get().tenantSlug && !lockedYear("academic", id)) return fail(t.history.errors.checks);
           if (y.status === "active") return fail(t.errors.yearActive);
           set((s) => ({ academicYears: s.academicYears.map((x) => (x.id === id ? { ...x, status: "closed" } : x)) }));
           audit("የትምህርት ዘመን", "መዝጋት", "የትምህርት ዘመን", id, y.name);
           return ok(undefined);
         },
         updateAcademicYear: (id, patch) => {
+          if (blockVoid(lockedYear("academic", id) || !!patch.startDate && lockedYear("academic", undefined, patch.startDate))) return;
           set((s) => ({ academicYears: s.academicYears.map((y) => (y.id === id ? { ...y, ...patch } : y)) }));
           audit("የትምህርት ዘመን", "ማሻሻል", "የትምህርት ዘመን", id, get().academicYears.find((y) => y.id === id)?.name ?? "");
         },
@@ -1147,6 +1179,7 @@ export const useDb = create<DbState>()(
 
         registerStudent: (input, opts) => {
           const s = get();
+          if (classLocked(input.classId) || lockedYear("academic", undefined, input.joinDate)) return fail(t.history.errors.locked);
           const withAccount = opts?.withAccount ?? true;
           const activeYear = s.academicYears.find((y) => y.status === "active");
           const code = nextStudentCode(s.students);
@@ -1259,6 +1292,7 @@ export const useDb = create<DbState>()(
           return ok(student);
         },
         updateStudent: (id, patch) => {
+          if (blockVoid(studentLocked(id) || classLocked(patch.classId) || !!patch.enrollments && patch.enrollments.some(e => lockedYear("academic", e.academicYearId)))) return;
           const username = patch.username ? normalizeUsername(patch.username) : undefined;
           set((s) => {
             const existing = s.students.find((student) => student.id === id);
@@ -1310,6 +1344,7 @@ export const useDb = create<DbState>()(
           return ok({ username: finalName, password });
         },
         setStudentStatus: (id, status) => {
+          if (blockVoid(studentLocked(id))) return;
           set((s) => {
             const student = s.students.find((row) => row.id === id);
             const changed = !!student && student.status !== status;
@@ -1335,6 +1370,7 @@ export const useDb = create<DbState>()(
         },
         archiveStudentMember: (input) => {
           const state = get();
+          if (studentLocked(input.studentId) || lockedYear("academic", undefined, input.date)) return fail(t.history.errors.locked);
           const actor = schoolActor(state, "membership");
           if (!actor || !can(actor.role, "membership.manage")) return fail(t.toast.noPermission);
           const replay = input.eventId && state.membershipEvents.find((event) => event.id === input.eventId && event.tenant_id === state.tenantId);
@@ -1365,6 +1401,7 @@ export const useDb = create<DbState>()(
         },
         saveStudentDocument: (input) => {
           const state = get();
+          if (studentLocked(input.studentId)) return fail(t.history.errors.locked);
           const actor = schoolActor(state, "membership");
           const tenantId = state.tenantId ?? DEFAULT_TENANT_ID;
           if (!actor || !can(actor.role, "membership.manage")) return fail(t.toast.noPermission);
@@ -1399,6 +1436,7 @@ export const useDb = create<DbState>()(
           if (!actor || !can(actor.role, "membership.manage")) return fail(t.toast.noPermission);
           const document = state.studentDocuments.find((row) => row.id === id && row.tenant_id === tenantId);
           if (!document) return fail(t.errors.notFound);
+          if (studentLocked(document.studentId)) return fail(t.history.errors.locked);
           if (document.status === "archived") return ok(undefined);
           set((current) => ({
             studentDocuments: current.studentDocuments.map((row) =>
@@ -1420,6 +1458,7 @@ export const useDb = create<DbState>()(
         },
         reactivateStudentMember: (input) => {
           const state = get();
+          if (lockedYear("academic", input.academicYearId, input.date)) return fail(t.history.errors.locked);
           const actor = schoolActor(state, "membership");
           if (!actor || !can(actor.role, "membership.manage")) return fail(t.toast.noPermission);
           const replay = input.eventId && state.membershipEvents.find((event) => event.id === input.eventId && event.tenant_id === state.tenantId);
@@ -1500,6 +1539,7 @@ export const useDb = create<DbState>()(
         },
         assignStudentLeader: (input) => {
           const state = get();
+          if (lockedYear("academic", undefined, input.startDate)) return fail(t.history.errors.locked);
           const actor = schoolActor(state);
           if (!actor || !can(actor.role, "leadership.manage")) return fail(t.toast.noPermission);
           if (!state.departments.some(d => d.id === input.departmentId && d.tenant_id === state.tenantId && d.active !== false)) return fail(t.validation.invalid);
@@ -1526,6 +1566,7 @@ export const useDb = create<DbState>()(
         },
         transferStudentLeader: (assignmentId, input) => {
           const state = get();
+          if (lockedYear("academic", undefined, input.transferDate)) return fail(t.history.errors.locked);
           const actor = schoolActor(state);
           if (!actor || !can(actor.role, "leadership.manage")) return fail(t.toast.noPermission);
           if (!state.departments.some(d => d.id === input.departmentId && d.tenant_id === state.tenantId && d.active !== false)) return fail(t.validation.invalid);
@@ -1551,6 +1592,7 @@ export const useDb = create<DbState>()(
         },
         endStudentLeadership: (assignmentId, input) => {
           const state = get();
+          if (lockedYear("academic", undefined, input.endDate)) return fail(t.history.errors.locked);
           const actor = schoolActor(state);
           if (!actor || !can(actor.role, "leadership.manage")) return fail(t.toast.noPermission);
           const ended = state.leadershipAssignments.find((row) => row.id === assignmentId && row.tenant_id === state.tenantId);
@@ -1568,7 +1610,7 @@ export const useDb = create<DbState>()(
           audit(t.membershipLeadership.audit.leadership, t.membershipLeadership.audit.endAssignment, t.membershipLeadership.audit.position, assignmentId, input.reason);
           return ok(undefined);
         },
-        saveTeacher: (input) => {
+        saveTeacher: (input, opts) => {
           const s = get();
           const tid = s.tenantId ?? DEFAULT_TENANT_ID;
           if (!canAssignTeachers(schoolActor(s, "education")?.role)) return fail(t.toast.noPermission);
@@ -1577,6 +1619,7 @@ export const useDb = create<DbState>()(
           if (replay) return ok(replay);
           const existing = input.id ? s.teachers.find((x) => x.id === input.id) : undefined;
           if (input.id && (!existing || existing.tenant_id !== tid)) return fail(t.errors.notFound);
+          if ([...input.classIds, ...(existing?.classIds ?? [])].some(classLocked)) return fail(t.history.errors.locked);
           if (!input.classIds.every((id) => s.classes.some((c) => c.id === id)) || !(input.levelKeys ?? []).every((key) => s.classes.some((c) => input.classIds.includes(c.id) && c.sublevels?.some((level) => `${c.id}:${level.id}` === key)))) return fail(t.validation.invalid);
           if (existing && ((input.userId && input.userId !== existing.userId) || (input.studentId && input.studentId !== existing.studentId))) return fail(t.toast.noPermission);
           const studentId = existing?.studentId ?? input.studentId;
@@ -1588,19 +1631,28 @@ export const useDb = create<DbState>()(
           const taken = new Set(s.teachers.map((x) => x.code));
           let n = s.teachers.length + 1;
           while (taken.has(`መም-${String(n).padStart(3, "0")}`)) n++;
-          const teacher: Teacher = { ...input, ...(linkedId ? { userId: linkedId } : {}), ...(studentId ? { studentId } : {}), id: existing?.id ?? uuid(), tenant_id: tid, code: existing?.code ?? `መም-${String(n).padStart(3, "0")}` };
-          // A newly registered teacher without a login gets a pending account in the chairperson's Users list.
-          let pending: User | undefined;
-          if (!existing && !teacher.userId) {
-            pending = {
-              id: uuid(), username: "", fullName: teacher.fullName.trim(), email: "", phone: teacher.phone, role: "teacher", active: false,
-              credentialsPending: true, teacherOnly: true, failedLogins: 0, classIds: [...teacher.classIds], tenantId: tid, ...(s.tenantSlug ? { schoolSlug: s.tenantSlug } : {}), createdAt: todayIso(),
+          const protectedStudentProfile = existing?.studentId ? {
+            fullName: existing.fullName, phone: existing.phone, gender: existing.gender, joinDate: existing.joinDate,
+          } : {};
+          const teacher: Teacher = { ...input, ...protectedStudentProfile, ...(linkedId ? { userId: linkedId } : {}), ...(studentId ? { studentId } : {}), id: existing?.id ?? uuid(), tenant_id: tid, code: existing?.code ?? `መም-${String(n).padStart(3, "0")}` };
+          // External teachers receive one ready-to-use account; linked students retain their existing identity.
+          let account: User | undefined;
+          const resolvedName = !studentId && opts?.username !== undefined
+            ? resolveExternalTeacherUsername(opts.username, teacher.code, s.users, { id: tid, slug: s.tenantSlug ?? DEFAULT_TENANT_SLUG }, linked?.id)
+            : undefined;
+          if (resolvedName && !resolvedName.ok) return fail(t.errors[resolvedName.error]);
+          const wantedName = resolvedName?.ok ? resolvedName.username : "";
+          if (!existing && !teacher.userId && !studentId) {
+            account = {
+              id: uuid(), username: wantedName || externalTeacherUsername(teacher.code, s.users, tid), password: generateTempPassword(), mustChangePassword: true,
+              fullName: teacher.fullName.trim(), email: "", phone: teacher.phone, role: "teacher", active: teacher.status === "active",
+              teacherOnly: true, failedLogins: 0, classIds: [...teacher.classIds], tenantId: tid, ...(s.tenantSlug ? { schoolSlug: s.tenantSlug } : {}), createdAt: todayIso(),
             };
-            teacher.userId = pending.id;
+            teacher.userId = account.id;
           }
           set((x) => ({
             teachers: existing ? x.teachers.map((m) => (m.id === teacher.id ? teacher : m)) : [...x.teachers, teacher],
-            users: pending ? [...x.users, pending] : x.users.map((u) => u.id === teacher.userId && u.role !== "student" ? { ...u, fullName: teacher.fullName.trim(), phone: teacher.phone, classIds: [...teacher.classIds] } : u),
+            users: account ? [...x.users, account] : x.users.map((u) => u.id === teacher.userId && u.role !== "student" ? { ...u, ...(wantedName ? { username: wantedName } : {}), fullName: teacher.fullName.trim(), phone: teacher.phone, classIds: [...teacher.classIds], active: teacher.status === "active" } : u),
             classes: x.classes.map((c) => !teacher.userId ? c : { ...c, teacherIds: [...c.teacherIds.filter((id) => id !== teacher.userId), ...(teacher.classIds.includes(c.id) ? [teacher.userId] : [])] }),
           }));
           audit("ትምህርትና ሥልጠና", existing ? "ማሻሻል" : "መመዝገብ", "መምህር", teacher.id, teacher.fullName);
@@ -1608,6 +1660,8 @@ export const useDb = create<DbState>()(
         },
         saveSchedule: (input) => {
           const s = get();
+          const previous = s.lessonSchedules.find(row => row.id === input.id);
+          if (lockedYear("academic", input.academicYearId) || lockedYear("academic", previous?.academicYearId)) return fail(t.history.errors.locked);
           const tid = s.tenantId ?? DEFAULT_TENANT_ID;
           if (!canAssignTeachers(schoolActor(s, "education")?.role)) return fail(t.toast.noPermission);
           const teacher = s.teachers.find((row) => row.id === input.teacherId && row.tenant_id === tid && row.status === "active");
@@ -1623,6 +1677,7 @@ export const useDb = create<DbState>()(
           return ok(row);
         },
         removeSchedule: (id) => {
+          if (lockedYear("academic", get().lessonSchedules.find(row => row.id === id)?.academicYearId)) return fail(t.history.errors.locked);
           if (!canAssignTeachers(schoolActor(get(), "education")?.role)) return fail(t.toast.noPermission);
           if (!get().lessonSchedules.some((row) => row.id === id && row.tenant_id === (get().tenantId ?? DEFAULT_TENANT_ID))) return fail(t.errors.notFound);
           set((x) => ({ lessonSchedules: x.lessonSchedules.filter((m) => m.id !== id) }));
@@ -1630,6 +1685,7 @@ export const useDb = create<DbState>()(
         },
         recordTeacherAttendance: (input) => {
           const s = get();
+          if (lockedYear("academic", undefined, input.date)) return fail(t.history.errors.locked);
           if (!can(schoolActor(s, "education")?.role, "education.manage")) return fail(t.toast.noPermission);
           if (!s.teachers.some((x) => x.id === input.teacherId) || !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return fail(t.validation.required);
           const tid = s.tenantId ?? DEFAULT_TENANT_ID;
@@ -1641,6 +1697,7 @@ export const useDb = create<DbState>()(
         },
         publishScores: (input) => {
           const s = get();
+          if (lockedYear("academic", input.academicYearId)) return fail(t.history.errors.locked);
           const actor = schoolActor(s, "education");
           if (!actor || actor.role !== 'education_head' || input.publishedBy !== actor.id || input.tenant_id !== s.tenantId || input.schoolSlug !== s.tenantSlug) return fail(t.toast.noPermission);
           const existing = s.scorePublications.find(p => p.id === input.id);
@@ -1655,6 +1712,7 @@ export const useDb = create<DbState>()(
         },
         saveAssessment: (input) => {
           const s = get();
+          if (lockedYear("academic", input.academicYearId)) return fail(t.history.errors.locked);
           const actor = schoolActor(s);
           if (!validScore(input) || !input.subject.trim()) return fail(t.validation.required);
           if (!actor || !teacherCanEnterScore(actor, s.teachers, s.classes, s.students, s.lessonSchedules, input)) return fail(t.toast.noPermission);
@@ -1688,6 +1746,7 @@ export const useDb = create<DbState>()(
           return ok(count);
         },
         promoteStudents: (toYearId, promotions) => {
+          if (lockedYear("academic", toYearId) || promotions.some(p => studentLocked(p.studentId) || classLocked(p.toClassId))) return fail(t.history.errors.locked);
           set((s) => ({
             students: s.students.map((st) => {
               const p = promotions.find((x) => x.studentId === st.id);
@@ -1708,12 +1767,14 @@ export const useDb = create<DbState>()(
           return ok(promotions.length);
         },
         addClass: (c) => {
+          if (blockVoid(lockedYear("academic", c.academicYearId))) return;
           const cls: SchoolClass = { ...c, id: uuid() };
           if (!canSaveClass(get().classes, cls)) return;
           set((s) => ({ classes: [...s.classes, cls] }));
           audit("ክፍሎች", "መፍጠር", "ክፍል", cls.id, cls.name);
         },
         updateClass: (id, patch) => {
+          if (blockVoid(classLocked(id) || lockedYear("academic", patch.academicYearId))) return;
           const current = get().classes.find(c => c.id === id);
           if (!current || !canSaveClass(get().classes, { ...current, ...patch })) return;
           set((s) => ({ classes: s.classes.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
@@ -1721,6 +1782,7 @@ export const useDb = create<DbState>()(
         },
 
         saveClass: (c) => {
+          if (classLocked(c.id) || lockedYear("academic", c.academicYearId)) return fail(t.history.errors.locked);
           const actor = schoolActor(get());
           if (!actor || !canManageClasses(actor.role)) return fail(t.toast.noPermission);
           const previous = get().classes.find((row) => row.id === c.id);
@@ -1735,6 +1797,7 @@ export const useDb = create<DbState>()(
 
         submitAttendance: (input) => {
           const s = get();
+          if (classLocked(input.classId) || lockedYear("academic", input.academicYearId) || lockedYear("academic", undefined, input.date)) return fail(t.history.errors.locked);
           const identity = schoolActor(s, input.source === 'membership' ? 'membership' : undefined);
           const actor = input.source !== 'membership' && identity?.role === 'student'
             ? studentTeachingActor(identity, s.teachers, s.tenantId, s.tenantSlug) : identity;
@@ -1774,6 +1837,7 @@ export const useDb = create<DbState>()(
         correctAttendance: (sessionId, records, reason) => {
           const state = get();
           const session = state.attendanceSessions.find(x => x.id === sessionId);
+          if (session && (lockedYear("academic", session.academicYearId) || lockedYear("academic", undefined, session.date))) return fail(t.history.errors.locked);
           const identity = schoolActor(state, session && attendanceSource(session) === 'membership' ? 'membership' : undefined);
           const actor = session && attendanceSource(session) === 'teacher' && identity?.role === 'student'
             ? studentTeachingActor(identity, state.teachers, state.tenantId, state.tenantSlug) : identity;
@@ -1789,6 +1853,7 @@ export const useDb = create<DbState>()(
         },
 
         addTransaction: (input) => {
+          if (lockedYear("financial", undefined, input.date)) return fail(t.history.errors.locked);
           if (!(input.amount > 0)) return fail(t.errors.amountInvalid);
           const { clientUuid: _c, ...rest } = input;
           const tx: Transaction = {
@@ -1817,6 +1882,7 @@ export const useDb = create<DbState>()(
         verifyTransaction: (id) => {
           const tx = get().transactions.find((x) => x.id === id);
           if (!tx) return fail(t.errors.notFound);
+          if (lockedYear("financial", undefined, tx.date)) return fail(t.history.errors.locked);
           if (tx.status !== "Pending") return fail(t.errors.notPending);
           const by = useAuth.getState().userId ?? "system";
           set((s) => ({
@@ -1831,6 +1897,7 @@ export const useDb = create<DbState>()(
         rejectTransaction: (id, reason) => {
           const tx = get().transactions.find((x) => x.id === id);
           if (!tx) return fail(t.errors.notFound);
+          if (lockedYear("financial", undefined, tx.date)) return fail(t.history.errors.locked);
           if (tx.status !== "Pending") return fail(t.errors.notPending);
           if (!reason.trim()) return fail(t.errors.reasonRequired);
           set((s) => ({
@@ -1842,6 +1909,7 @@ export const useDb = create<DbState>()(
         reverseTransaction: (id, reason) => {
           const original = get().transactions.find((x) => x.id === id);
           if (!original) return fail(t.errors.notFound);
+          if (lockedYear("financial", undefined, original.date) || lockedYear("financial", undefined, todayIso())) return fail(t.history.errors.locked);
           const err = validateCorrection(original, "Reversal", reason);
           if (err) return fail(correctionMessage[err]);
           const by = useAuth.getState().userId ?? "system";
@@ -1856,6 +1924,7 @@ export const useDb = create<DbState>()(
         adjustTransaction: (id, input) => {
           const original = get().transactions.find((x) => x.id === id);
           if (!original) return fail(t.errors.notFound);
+          if (lockedYear("financial", undefined, original.date) || lockedYear("financial", undefined, todayIso())) return fail(t.history.errors.locked);
           const err = validateCorrection(original, "Adjustment", input.reason, input.amount);
           if (err) return fail(correctionMessage[err]);
           const by = useAuth.getState().userId ?? "system";
@@ -1886,6 +1955,7 @@ export const useDb = create<DbState>()(
           return ok(adj);
         },
         transferFunds: ({ fromId, toId, amount, date, description }) => {
+          if (lockedYear("financial", undefined, date)) return fail(t.history.errors.locked);
           if (fromId === toId) return fail(t.errors.sameAccount);
           if (!(amount > 0)) return fail(t.errors.amountInvalid);
           const by = useAuth.getState().userId ?? "system";
@@ -2025,6 +2095,20 @@ export const useDb = create<DbState>()(
         },
         removeAllocation: (id) => set((s) => ({ eventAllocations: s.eventAllocations.filter((a) => a.id !== id) })),
 
+        saveHistoryMutation: (mutation) => {
+          const state = get();
+          const actor = schoolActor(state);
+          const ctx = { tenantId: state.tenantId ?? "", schoolSlug: state.tenantSlug ?? "", role: actor?.role, userId: actor?.id ?? "" };
+          if (!actor || !useAuth.getState().token || actor.tenantId !== ctx.tenantId) return fail(t.history.errors.denied);
+          const existing = state.historyMutations.find(m => m.record.id === mutation.record.id && m.kind === mutation.kind && JSON.stringify(m) === JSON.stringify(mutation));
+          if (existing) return ok(undefined);
+          const data = historicalRawData(ctx, state.historyMutations, state);
+          const error = historyMutationError(mutation, data, ctx);
+          if (error) return fail(t.history.errors[error]);
+          set({ historyMutations: [...state.historyMutations, mutation] });
+          if (mutation.kind !== "period") audit(t.history.title, mutation.kind === "correction" ? t.history.finance.correction : mutation.kind === "year" ? t.history.closing.addYear : t.history.document.versions, mutation.kind === "year" ? t.history.closing.year : t.history.title, mutation.record.id, mutation.kind === "correction" ? mutation.record.reason : mutation.kind === "year" ? `${t.history.closing[mutation.record.kind]} ${mutation.record.year}` : mutation.record.title);
+          return ok(undefined);
+        },
         applyOrganizationChange: (change) => {
           const state = get();
           const actor = state.users.find(u => u.id === useAuth.getState().userId);
@@ -2131,7 +2215,7 @@ export const useDb = create<DbState>()(
     },
     {
       name: "ssms-db-v1",
-      version: 15,
+      version: 16,
       // v14 adds tenant-owned membership and leadership history without replacing saved records.
       migrate: (persisted, version) => migrateDbData(persisted, version, activeDbSlug),
       // Each school persists under its own key (see tenantDbKey) — the key follows activateTenant.

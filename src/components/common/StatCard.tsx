@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ACCENT, type Accent } from "@/lib/accent";
+import type { Accent } from "@/lib/accent";
 import { cn } from "@/lib/utils";
 
-/** Crisp neutral metric card with an accessible module accent. */
+/** Crisp white metric card with an amber icon badge. */
 export function StatCard({
   label,
   value,
@@ -20,14 +20,14 @@ export function StatCard({
   className?: string;
 }) {
   return (
-    <div data-accent={accent} className={cn("card-orange-solid animate-fade-up relative overflow-hidden rounded-2xl p-4", className)}>
+    <div data-accent={accent} className={cn("card-orange-solid animate-fade-up relative h-full min-w-0 overflow-hidden rounded-lg p-4 sm:p-5", className)}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-xs font-medium text-muted-foreground sm:text-sm">{label}</p>
-          <p className="mt-1 truncate font-display text-xl font-bold text-navy sm:text-2xl">{value}</p>
-          {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
+          <p className="break-words text-xs font-medium leading-relaxed text-muted-foreground sm:text-sm">{label}</p>
+          <p className="mt-2 break-words font-display text-xl font-bold leading-relaxed text-navy tabular-nums [overflow-wrap:anywhere] sm:text-2xl">{value}</p>
+          {hint && <div className="mt-2 break-words text-xs leading-relaxed text-muted-foreground">{hint}</div>}
         </div>
-        <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl ring-1", ACCENT[accent].soft, ACCENT[accent].text, ACCENT[accent].border)}>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-brand-deep ring-1 ring-border-warm">
           <Icon className="h-5 w-5" />
         </span>
       </div>

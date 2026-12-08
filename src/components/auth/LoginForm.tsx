@@ -224,7 +224,7 @@ export function LoginForm({ schoolName = SCHOOL_NAME, location, slug, suspended 
                 {error}
               </p>
             )}
-            <Button type="submit" disabled={busy || suspended} className="tap h-auto w-full rounded-xl bg-primary py-3.5 text-base font-bold tracking-wider text-primary-foreground shadow-md transition-all hover:bg-primary/90 hover:shadow-glow active:scale-95">
+            <Button type="submit" disabled={busy || suspended} className="tap h-auto w-full rounded-xl bg-brand py-3.5 text-base font-bold tracking-wider text-primary-foreground shadow-md transition-all hover:bg-brand/90 hover:shadow-glow active:scale-95">
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
               {busy ? t.login.signingIn : t.login.submit}
               {!busy && <ArrowRight className="h-5 w-5" />}

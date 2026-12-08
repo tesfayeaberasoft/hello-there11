@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { am } from '@/i18n/am';
-import { studentTeacherIdentity, teacherWorkspaceAllows } from '@/lib/rules/teacher-registration';
+import { navFor, workspaceNavFor } from '@/components/layout/nav-config';
+import { externalTeacherUsername, studentTeacherIdentity, teacherWorkspaceAllows, teachingPageAllowed } from '@/lib/rules/teacher-registration';
 import type { Student, User } from '@/types/models';
 
 const tenant = { id: 't1', slug: 's1' };
@@ -20,8 +21,23 @@ describe('dual teacher registration', () => {
   it('rejects a student from another school', () => {
     expect(studentTeacherIdentity('st1', [student], [user], [], { id: 't2', slug: 's2' }).ok).toBe(false);
   });
-  it('limits an external teacher to the education page', () => {
-    expect(teacherWorkspaceAllows({ role: 'teacher', teacherOnly: true }, '/s1/education')).toBe(true);
+  it('generates valid unique usernames without spaces and resolves collisions', () => {
+    const existing = [{ ...user, role: 'teacher' as const, username: 'Teacher 001 ' }, { ...user, id: 'u2', role: 'teacher' as const, username: 'teacher001' }];
+    expect(externalTeacherUsername('መም-001', existing, 't1')).toBe('teacher001-2');
+    expect(externalTeacherUsername('መም-002', existing, 't1')).toBe('teacher002');
+    expect(externalTeacherUsername('መም-001', existing, 't2')).toBe('teacher001');
+  });
+  it('lets an external teacher open every allowed teacher menu, not only score entry', () => {
+    for (const page of ['education', 'dashboard', 'attendance', 'announcements', 'classes']) expect(teacherWorkspaceAllows({ role: 'teacher', teacherOnly: true }, `/s1/${page}`)).toBe(true);
     expect(teacherWorkspaceAllows({ role: 'teacher', teacherOnly: true }, '/s1/students')).toBe(false);
+    expect(teacherWorkspaceAllows({ role: 'teacher', teacherOnly: true }, '/s1/events')).toBe(false);
+    expect(teacherWorkspaceAllows({ role: 'teacher', teacherOnly: true }, '/s1/mezmur-library')).toBe(false);
+    expect(teachingPageAllowed('/s1/events')).toBe(true);
+    expect(teachingPageAllowed('/s1/events', true)).toBe(false);
+    const externalMenu = workspaceNavFor('teacher', false, undefined, [], undefined, true).map(i => i.key);
+    expect(externalMenu).not.toContain('events');
+    expect(externalMenu).not.toContain('mezmur');
+    expect(externalMenu).toEqual(expect.arrayContaining(['dashboard', 't-scores', 'classes', 'attendance', 'announcements', 'tasks']));
+    expect(navFor('teacher').map(i => i.key)).toEqual(expect.arrayContaining(['events', 'mezmur']));
   });
 });

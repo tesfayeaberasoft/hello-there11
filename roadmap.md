@@ -1,10 +1,70 @@
 # SSMS Roadmap
 
-## Current request: forest, orange and lime visual theme
-- [ ] Update semantic colors, elevation, active states and accessible accent pairings without changing application logic
-- [ ] Strengthen local Ethiopic font stacks, line heights and viewport-safe shared controls/dialogs
-- [ ] Run the full Vitest suite and inspect automatic TypeScript/build results
-- [ ] Verify signed-in screens and dialogs at 390px, 768px and 1440px with zero horizontal overflow, then commit
+## Current request: finish Historical Data Part 4 — 2026-12-07
+- [x] Identify and fix the HistoricalReport School.schoolName compilation error
+- [ ] Audit and complete scoped timeline, period reports, print/PDF and genuine XLSX export
+- [ ] Complete tenant/user-scoped offline, cached-record, pending-change and last-sync status
+- [ ] Add Part 4 permission, tenant-isolation, calendar, report/export and sync regressions; run full tests
+- [ ] Verify all four history formats at 390/768/1440px, inspect automatic compilation and commit
+
+## Current request: finish Historical Data Part 3 — 2026-12-07
+- [x] Fix reported compilation errors; automatic compilation reports build OK
+- [ ] Complete tenant year/audit routes, independently dated periods and controlled closing/reopening
+- [ ] Enforce closed-year locks at operational write boundaries and local/offline replay
+- [ ] Add Part 3 permissions, lock, calendar, audit and tenant-isolation regressions; run full tests
+- [ ] Verify signed-in closing/reopening/readback at 390/768/1440px, inspect automatic compilation and commit
+
+## Current request: Historical Data verification — 2026-12-07
+- [ ] Add Part 2 correction/archive/access/isolation/calendar regressions and pass the full suite
+- [ ] Inspect automatic TypeScript and production compilation results; fix any errors
+- [ ] Verify signed-in history pages and mutation dialogs at 390/768/1440px, offline persistence and school isolation
+- [ ] Record exact results, remaining year-closing/report/timeline scope, and commit
+
+## Current request: complete Historical Data Part 1
+- [x] Fix HistoryDetail close translation and verify shared filters/calendar behavior
+- [x] Build the dashboard and student, education, leadership and department history pages with scoped detail views
+- [x] Wire tenant/legacy routes, role-aware navigation and direct-route guards without changing existing role rules
+- [x] Add rule/navigation/component regressions and run full Vitest (421/421); automatic compilation is build OK
+- [x] Independent typecheck and production build both succeeded (2026-12-05)
+- [x] Signed-in views verified at 390/768/1440px with zero horizontal overflow; committed
+
+## Current request: editable external teacher username
+- [ ] Show the current external teacher login in the row editor and save sanitized, tenant-unique changes or generated blank replacements
+- [ ] Preserve student identities and appointment/menu rules; add regressions and run the full suite
+- [ ] Verify signed-in save/reload/login at 390/768/1440px, inspect automatic compilation and commit
+
+## Current request: external teacher routes and appointment lifecycle
+- [ ] Authorize the full external-teacher workspace while hiding and blocking events and Mezmur
+- [ ] Add end/re-appointment actions for student and external teachers without deleting teaching history
+- [ ] Add route, menu, login and history regressions; run the full Vitest suite and inspect typecheck/build
+- [ ] Verify signed-in flows and overflow at 390/768/1440px, then commit
+
+## Current request: complete live login and workflow verification
+- [ ] Verify external teacher create/login/reset/edit/suspend/reactivate and student-teacher navigation from fresh login
+- [ ] Verify targeted department announcement delivery, offline reload and school isolation
+- [ ] Inspect populated pages and dialogs at 390/768/1440px; run full tests and inspect automatic compilation
+- [ ] Record exact verification results and limitations, then create a clean commit
+
+## Current request: student teaching access, external teachers and department announcements
+- [ ] Show የመምህርነቴ ገጽ for active student-teachers and open the scoped teaching workspace
+- [ ] Auto-provision unique external teacher credentials; add reset, edit and suspend while protecting student-linked profiles
+- [ ] Add Chairperson-to-department-head delivery and teacher regressions
+- [ ] Run full Vitest/typecheck/build, verify 390/768/1440px flows and overflow, inspect automatic checks and commit
+
+## Current request: spacious leadership row dialogs
+- [ ] Widen the leader detail and follow-up action dialogs and refine spacing without changing workflows
+- [ ] Update leadership dialog regressions and run the full Vitest suite
+- [ ] Verify signed-in leader detail/edit dialogs at 390/768/1440px with no overflow, inspect automatic checks, and commit
+
+## Current request: no category groupings on the desktop sidebar
+- [x] Render the desktop sidebar as one flat menu without category headers or divisions
+- [x] Leave the phone and tablet categorized layouts untouched
+- [x] Add regressions, run typecheck and the full suite, verify 390/768/1440px and commit
+
+## Current request: shared cards, headers, buttons, dialogs and filters polish
+- [ ] Refine shared presentation only, retaining Amharic/calendar, permissions, school scope and offline workflows
+- [ ] Verify populated signed-in views and dialogs at 390/768/1440px; run full Vitest and inspect automatic compilation
+- [ ] Record verification limits and commit focused presentation changes
 
 ## Current request: student chart, readable reports and dual teacher registration
 - [ ] Remove the student attendance trend without changing other dashboards
@@ -194,3 +254,9 @@
 - [x] Store v15 migration preserving scores, finance, assets and teachers
 - [x] Department editor accepts only registered students as head
 - [x] Tests (360 pass), build OK, 390/1440px login checks; signed-in editor not browser-checked
+
+## Current request: Historical Data Part 2
+- [ ] Add scoped financial, attendance, asset and document history contracts, samples, rules and pages
+- [ ] Protect posted finance with append-only correction requests; persist local archives and versions through the offline pipeline
+- [ ] Wire category routes and guards without changing desktop/mobile navigation rules
+- [ ] Run regression suite, inspect automatic checks, verify signed-in 390/768/1440px flows and commit
