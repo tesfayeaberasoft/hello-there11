@@ -3,6 +3,16 @@ import { inTenant, type LoginTenant } from './login';
 
 export const isChairperson = (user: User | undefined) => user?.role === 'manager' || user?.role === 'school_manager';
 
+const dateWithinYears = (date: string, years: readonly AcademicYear[]) => years.some(year => date >= year.startDate && date <= year.endDate);
+
+/** Keep generated chairperson profiles in one real registration year, including legacy accounts predating all defined years. */
+function registrationDate(account: User, years: readonly AcademicYear[]): string {
+  const recorded = ((account.createdAt as string | undefined) ?? '').slice(0, 10);
+  if (dateWithinYears(recorded, years)) return recorded;
+  const target = years.find(year => year.status === 'active') ?? years.find(year => year.status !== 'closed') ?? years[0];
+  return target?.startDate ?? recorded;
+}
+
 /** Idempotent, non-destructive identity link; never infer identity from a person's name. */
 export function ensureChairpersonStudent(data: { users: User[]; students: Student[]; academicYears: AcademicYear[] }, tenant: LoginTenant): void {
   for (const account of data.users) {
@@ -16,8 +26,11 @@ export function ensureChairpersonStudent(data: { users: User[]; students: Studen
         tenantId: tenant.id, schoolSlug: tenant.slug, fullName: account.fullName,
         christianName: '', gender: 'M', birthDate: '', phone: account.phone, address: '',
         guardianName: '', guardianPhone: '', guardianRelation: '', photoConsent: false,
-        classId: '', status: 'active', joinDate: (account.createdAt as string | undefined ?? '').slice(0, 10), notes: '', enrollments: [] };
+        classId: '', status: 'active', joinDate: registrationDate(account, data.academicYears), notes: '', enrollments: [] };
       data.students.push(student);
+    } else if (id === `chairperson-student-${account.id}` && !student.classId && !student.enrollments.length && !dateWithinYears(student.joinDate, data.academicYears)) {
+      // Upgrade only the generated, still-unassigned profile; never rewrite a real student's registration history.
+      student.joinDate = registrationDate(account, data.academicYears);
     }
     account.studentId = student.id;
     account.schoolSlug ??= tenant.slug;
