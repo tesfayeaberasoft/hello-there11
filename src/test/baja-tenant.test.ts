@@ -77,7 +77,10 @@ describe("Baja sample data & strict tenant isolation", () => {
     expect(db.settings.schoolName).toBe("ባጃ ቅዱስ ሚካኤል ሰንበት ትምህርት ቤት");
     expect(db.users).toHaveLength(15); // eight retained accounts plus seven registered student heads
     expect(db.users.every((u) => u.tenantId === "school-baja")).toBe(true);
-    expect(db.students).toHaveLength(seed.students.length);
+    // Seed students plus the Chairperson's own linked, unassigned student record.
+    expect(db.students).toHaveLength(seed.students.length + 1);
+    const manager = db.users.find((u) => u.username === "manager")!;
+    expect(db.students.filter((s) => !seed.students.some((x) => x.id === s.id)).map((s) => [s.id, s.classId, s.tenantId])).toEqual([[manager.studentId, "", "school-baja"]]);
     expect(db.classes).toHaveLength(seed.classes.length);
     expect(db.attendanceSessions).toHaveLength(seed.attendanceSessions.length);
     expect(db.transactions).toHaveLength(seed.transactions.length);

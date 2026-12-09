@@ -1,5 +1,60 @@
 # SSMS Roadmap
 
+## Current request: chairperson student identity and switching
+- [x] Link chairpersons to tenant-owned unassigned student records without replacing existing records or credentials
+- [x] Add leadership-first two-way student dashboard switching and student navigation
+- [x] Support registration-year unassigned student listing, profile editing, class assignment and own histories
+- [ ] Add regressions and run full suite, TypeScript and production checks
+- [ ] Verify signed-in 390/768/1440px switching, profiles and overflow
+- [ ] Record verified results and commit changes
+
+## Current request: snug phone bottom-navigation highlight — 2026-12-09
+- [x] Reduce the active icon pill from 56px to 40px wide for both primary destinations and More, retaining orange icon/label highlighting
+- [ ] Run the full Vitest suite and inspect automatic compilation
+- [ ] Verify the signed-in phone bar at 390px and confirm it stays hidden at 768px and 1440px with zero horizontal overflow
+- [ ] Update verification records and commit the focused presentation change
+
+## Current request: bell preview and receive-only department-head announcements — 2026-12-09
+- [x] Merge real tenant/audience-scoped announcements with general notifications, show only the three newest, and replace the oldest visible item when a fourth arrives
+- [x] Route ሁሉንም ተመልከት to the canonical school announcements page, close the dropdown, clear workspace search state and activate the Announcements navigation item
+- [x] Deliver incoming department/leadership announcements on the student page for active heads without publishing permission, preserving tenant and audience isolation
+- [x] Add focused regressions; full Vitest 606/606 (68 files), automatic compilation build OK, and signed-in 390/768/1440px checks with zero horizontal overflow/page errors
+- [x] Update verification records and commit the completed changes
+
+## Current request: open-2020 contributions, income categories and report exports — 2026-12-09
+- [ ] Trace and correct the tenant-owned open-budget-year guard for monthly contributions
+- [ ] Remove ዝግጅት and የልማት ፕሮጀክት from income choices only; retain both for expenses
+- [ ] Remove every ወደ ሰንጠረዡ ላክ action while preserving PDF and Excel exports
+- [ ] Add focused regressions and run the full Vitest suite and permitted compilation checks
+- [ ] Verify signed-in flows at 390/768/1440px with no horizontal overflow
+- [ ] Update verification records and commit the completed changes
+
+## Current request: budget-year status badges and entry guards — 2026-12-09
+- [x] Show every tenant-owned open budget year; keep closed notices visible for 28 days and reset them across reopen/re-close cycles
+- [x] Block income, expense and budget writes for unopened or closed years without implicitly creating budget years
+- [x] Add lifecycle, tenant-isolation and no-auto-creation regressions; full Vitest 587/587 (64 files); automatic build OK
+- [ ] Finish finance-actor entry/reopen/re-close/offline browser verification: chairperson opening 2019/2020 and closing 2020 passed at 390/768/1440px with zero overflow/errors; finance sign-in did not expose record controls, so entry flow remains unverified. Credits exhausted.
+- [x] Update verification records and commit implemented changes; final browser delivery checks remain open
+
+## Current request: complete viewport verification and final commit — 2026-12-09
+- [x] Full Vitest: 63 files, 572/572 passed; automatic compilation build OK (2026-12-09T05:54:57Z)
+- [x] Fresh chairperson and registered student Membership-head sessions at 390/768/1440px: 167 checks, zero page overflow/errors, flat desktop/grouped small-screen menus, arrows/drag/wheel and phone touch scrolling, safe dialogs and offline profile/reload
+- [x] Finalize verified year-isolation/Membership entries and record results in VERIFICATION.md; commit this sign-off
+- Blocked: separate manual TypeScript/production builds are prohibited; automatic compilation only is verified. No application behavior changed in this verification request; prior application changes were already committed at 82dc953.
+
+## Current request: year-isolated attendance and dashboard counts — 2026-12-08
+- [x] Resolve attendance rosters by tenant, academic-year enrollment and class at display and save boundaries
+- [x] Scope Chairperson and Membership dashboard counts to the active open year and show its name
+- [x] Format department-specific student responsibilities and hide Membership profile contributions
+- [x] Rule regressions and full Vitest 572/572; automatic compilation build OK
+- [x] Signed-in menus, scroll controls and dialogs verified at 390/768/1440px on 2026-12-09; application changes already committed at 82dc953, final verification recorded separately
+
+## Current request: Membership student tools completion — 2026-12-08
+- [x] Reuse the year-scoped Students page in the Membership members view and make profile dialogs use the fixed-header/body/footer pattern
+- [x] Year, promotion, responsibility, tenant and Membership wiring regressions pass in full Vitest 572/572
+- [x] Signed-in 390/768/1440px import/promotion dialogs, navigation and overflow verified; lock enforcement covered by passing regressions, not a new browser closing/reopening flow; automatic compilation build OK
+- [x] Exact results recorded in VERIFICATION.md; prior application changes already committed, final sign-off committed separately
+
 ## Current request: new-school attendance and Secretary history — 2026-12-08
 - [x] Trace live attendance and Secretary archive/document projections into Historical Data for newly registered schools
 - [x] Project attendance sessions and Secretary documents/minutes with tenant-owned stable IDs, normalized dates, missing-year options, and single timeline/report events; keep Secretary projections read-only here and operational files/revisions in Secretary
@@ -332,3 +387,16 @@
 - [ ] Protect posted finance with append-only correction requests; persist local archives and versions through the offline pipeline
 - [ ] Wire category routes and guards without changing desktop/mobile navigation rules
 - [ ] Run regression suite, inspect automatic checks, verify signed-in 390/768/1440px flows and commit
+
+## Current request: year-scoped student import and promotion — 2026-12-08
+- [ ] Enable Membership-head import/promotion and year-only student viewing with closed-year protection
+- [ ] Preserve source enrollments, mirror destination membership enrollment, and show active responsibilities without duplicating appointments
+- [ ] Add regressions, run full tests and production verification, and check signed-in 390/768/1440px flows
+- [ ] Commit focused changes and report verified results
+
+- [x] Announcements: student-targeted role announcements hidden from student-leader leadership view (tested, build + 390/768/1440 checked)
+
+## Student report years, admin year-closing, mobile nav (done)
+- [x] Student report filters by enrolled academic year (no 2019/2020 mixing)
+- [x] Year closing removed from admin settings (kept under history)
+- [x] Active phone bottom-nav item: solid orange, white icon + text

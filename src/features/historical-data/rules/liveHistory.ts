@@ -73,7 +73,6 @@ export function withLiveHistory(raw: HistoricalDataset, ctx: HistoricalContext, 
   const finance: FinanceHistoryRecord[] = source.transactions.filter(owned).filter(tx => ["Income", "Expense"].includes(tx.type) && ["Pending", "Verified"].includes(tx.status)).map(tx => {
     const period = [...financialYears.values()].find(y => tx.date >= y.startDate && tx.date <= y.endDate);
     const year = period?.year ?? academicYearOf(tx.date);
-    if (!financialYears.has(year)) { const dates = academicYearDates(year); financialYears.set(year, { ...base, id: `live-financial-${year}`, year, startDate: dates.startDate, endDate: dates.calendarEndDate, status: "active" }); }
     return { ...base, id: `live-${tx.id}`, financialYear: year, date: tx.date, type: tx.type === "Income" ? "income" : "expense", category: source.financeCategories.find(c => c.id === tx.categoryId)?.name ?? "—", amount: tx.amount, reference: tx.ref, description: tx.description, status: tx.status === "Pending" ? "pending" : "posted", approvedBy: tx.verifiedBy ?? "", approvedAt: tx.verifiedAt ?? "", supportingReference: tx.receiptNo ?? "" };
   });
   const status = (value: string): StudentHistoryStatus => value === "active" || value === "transferred" || value === "graduated" ? value : "inactive";
