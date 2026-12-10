@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import type { Department, RoleHolder, User } from '@/types/models';
 import { assignmentFor, departmentKey, type DepartmentKey } from './leadership-assignments';
 import { inTenant } from './login';
@@ -48,6 +49,7 @@ export function departmentWorkspaceActor(
   const dept = departments.find(d => d.id === departmentId && d.tenant_id === tenant.id && d.active !== false);
   const key = departmentKey(dept);
   if (!assignment || !key) return undefined;
+  if (key === 'secretary' && [t.organization.officeRoles.chairperson, t.organization.officeRoles.vice_chairperson].includes(assignment.roleTitle)) return undefined;
   return { ...user, role: DEPARTMENT_ROLES[key], departmentId };
 }
 /** Departments and head roles a student currently represents through active assignments. */
@@ -64,6 +66,7 @@ export function leadershipScopeFor(
     const dept = departments.find(d => d.id === h.departmentId && d.tenant_id === tenantId && d.active !== false);
     const key = departmentKey(dept);
     if (!dept || !key) continue;
+    if (key === 'secretary' && [t.organization.officeRoles.chairperson, t.organization.officeRoles.vice_chairperson].includes(h.roleTitle)) continue;
     scope.departmentIds.push(dept.id);
     scope.roles.push(DEPARTMENT_ROLES[key]);
   }

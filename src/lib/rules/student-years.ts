@@ -9,6 +9,7 @@ export { studentInYear, studentsForAcademicYear } from './year-roster';
 import { inTenant } from './login';
 import { todayIso } from '@/lib/ethiopian-calendar';
 import { t } from '@/i18n';
+import { chairpersonAccount } from './chairperson-student';
 
 export function selectedStudentYear(years: readonly AcademicYear[], requested?: string): AcademicYear | undefined {
   return years.find(y => y.id === requested) ?? years.find(y => y.status === 'active') ?? years.find(y => y.status !== 'closed') ?? years[0];
@@ -30,18 +31,24 @@ export function activeStudentYear(source: DbData & { tenantId: string | null; te
 
 /** Appointments span years until explicitly ended; promotion must not clone/revive them. */
 export function studentResponsibilities(source: DbData & { tenantId: string | null; tenantSlug: string | null }, student: Student, year: AcademicYear): string[] {
-  if (!source.tenantId || !source.tenantSlug || !inTenant(student, { id: source.tenantId, slug: source.tenantSlug }) || !student.enrollments.some(e => e.academicYearId === year.id)) return [];
+  if (!source.tenantId || !source.tenantSlug || !inTenant(student, { id: source.tenantId, slug: source.tenantSlug }) ) return [];
+  const chair = chairpersonAccount(source.users, student, { id: source.tenantId, slug: source.tenantSlug });
+  const canonical = source.leadershipAssignments.some(a => a.studentId === student.id && a.tenant_id === source.tenantId);
+  const chairTitles = !canonical && chair?.active && ((chair.createdAt as string | undefined) ?? student.joinDate).slice(0, 10) <= year.endDate ? [t.roles.manager] : [];
+  const enrolled = student.enrollments.some(e => e.academicYearId === year.id);
   const asOf = todayIso() < year.endDate ? todayIso() : year.endDate;
   const holders = workspaceAssignments(source.leadershipAssignments, source.leadershipPositions, source.roleHolders).filter(h => !h.endDate);
   const leadership = permittedWorkspaceAssignments(holders, student.id, source.tenantId, asOf, source.leadershipPolicies)
     .flatMap(h => {
       const department = source.departments.find(d => d.id === h.departmentId && d.tenant_id === source.tenantId && d.active !== false);
-      if (!department) return [];
+      if (!department || !enrolled && department.standardKey !== "secretary") return [];
+      const officePosition = source.leadershipPositions.find(p => p.id === source.leadershipAssignments.find(a => a.id === h.id)?.positionId && p.tenant_id === source.tenantId);
+      if (officePosition?.officeRole) return [t.organization.officeRoles[officePosition.officeRole]];
       const key = departmentKey(department);
       return [key ? t.roles[DEPARTMENT_ROLES[key]] : `${department.name} · ${h.roleTitle.replace(/(ኃላፊ)(?:\s+ኃላፊ)+/g, '$1')}`];
     });
   const teaching = source.teachers.some(row => row.tenant_id === source.tenantId && row.studentId === student.id && row.status === 'active' && row.joinDate <= year.endDate);
-  return [...new Set([...leadership, ...(teaching ? [t.roles.teacher] : [])].filter(Boolean))];
+  return [...new Set([...chairTitles, ...leadership, ...(teaching ? [t.roles.teacher] : [])].filter(Boolean))];
 }
 
 export function studentPromotionError(source: DbData & { tenantId: string | null; tenantSlug: string | null }, fromYearId: string | undefined, toYearId: string, promotions: readonly Promotion[]): string | null {

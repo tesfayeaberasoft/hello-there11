@@ -6,6 +6,7 @@ import type { TaskInput } from '@/lib/rules/tasks';
 import type { SchoolClass } from "@/types/models";
 import type { ScorePublication } from '@/lib/rules/score-publication';
 import type { Phase3Mutation } from "@/types/phase3";
+import type { HandoverMutation, HandoverRecord } from "@/features/handover/types/handover.types";
 /**
  * SSMS `/api/v1` REST client.
  *
@@ -307,6 +308,11 @@ route("POST", "/phase3/records/:id/read", (params) => {
   const result=useDb.getState().markPhase3Read(params["id"]??"");
   return result.ok?okR(null):errR(result.error,403);
 });
+route("POST", "/tenants/:school/handovers/mutations", (params, body) => {
+  if (!isActiveSchoolRequest(params["school"])) return errR(t.toast.noPermission, 403);
+  const result = useDb.getState().saveHandoverMutation(body as HandoverMutation);
+  return result.ok ? okR(result.value, 201) : errR(result.error, 422);
+});
 route("POST", "/tenants/:school/history/mutations", (params, body) => {
   if (!isActiveSchoolRequest(params["school"])) return errR(t.toast.noPermission, 403);
   const result = useDb.getState().saveHistoryMutation(body as HistoryMutation);
@@ -437,6 +443,7 @@ export interface AttendanceCorrectionInput { id: string; records: AttendanceReco
 export type AssetIssueInput = Omit<AssetIssue, "id" | "returnedQuantity" | "damagedOnReturn" | "missingOnReturn" | "status">;
 
 export const api = {
+  handovers: { save: (data: HandoverMutation, key: string) => request<HandoverRecord | undefined>("POST", schoolPath("/handovers/mutations"), data, key) },
   history: { save: (data: HistoryMutation, key: string) => request("POST", schoolPath("/history/mutations"), data, key) },
   membership: {
     list: () => request<Student[]>("GET", schoolPath("/students")),

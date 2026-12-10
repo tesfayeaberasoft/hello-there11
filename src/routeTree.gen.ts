@@ -31,6 +31,7 @@ import { Route as AuthenticatedDivisionsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedEducationRouteImport } from './routes/_authenticated/education'
 import { Route as AuthenticatedEventsRouteImport } from './routes/_authenticated/events'
 import { Route as AuthenticatedFinanceRouteImport } from './routes/_authenticated/finance'
+import { Route as AuthenticatedHandoverRouteImport } from './routes/_authenticated/handover'
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as AuthenticatedLeadershipRouteImport } from './routes/_authenticated/leadership'
 import { Route as AuthenticatedMembershipRouteImport } from './routes/_authenticated/membership'
@@ -59,6 +60,7 @@ import { Route as SchoolSlugAuthedDivisionsRouteImport } from './routes/$schoolS
 import { Route as SchoolSlugAuthedEducationRouteImport } from './routes/$schoolSlug/_authed/education'
 import { Route as SchoolSlugAuthedEventsRouteImport } from './routes/$schoolSlug/_authed/events'
 import { Route as SchoolSlugAuthedFinanceRouteImport } from './routes/$schoolSlug/_authed/finance'
+import { Route as SchoolSlugAuthedHandoverRouteImport } from './routes/$schoolSlug/_authed/handover'
 import { Route as SchoolSlugAuthedHistoryRouteImport } from './routes/$schoolSlug/_authed/history'
 import { Route as SchoolSlugAuthedLeadershipRouteImport } from './routes/$schoolSlug/_authed/leadership'
 import { Route as SchoolSlugAuthedMembershipRouteImport } from './routes/$schoolSlug/_authed/membership'
@@ -214,6 +216,11 @@ const AuthenticatedFinanceRoute = AuthenticatedFinanceRouteImport.update({
   path: '/finance',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedHandoverRoute = AuthenticatedHandoverRouteImport.update({
+  id: '/handover',
+  path: '/handover',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedHistoryRoute = AuthenticatedHistoryRouteImport.update({
   id: '/history',
   path: '/history',
@@ -365,6 +372,12 @@ const SchoolSlugAuthedFinanceRoute = SchoolSlugAuthedFinanceRouteImport.update({
   path: '/finance',
   getParentRoute: () => SchoolSlugAuthedRoute,
 } as any)
+const SchoolSlugAuthedHandoverRoute =
+  SchoolSlugAuthedHandoverRouteImport.update({
+    id: '/handover',
+    path: '/handover',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
 const SchoolSlugAuthedHistoryRoute = SchoolSlugAuthedHistoryRouteImport.update({
   id: '/history',
   path: '/history',
@@ -632,6 +645,7 @@ export interface FileRoutesByFullPath {
   '/education': typeof AuthenticatedEducationRoute
   '/events': typeof AuthenticatedEventsRoute
   '/finance': typeof AuthenticatedFinanceRoute
+  '/handover': typeof AuthenticatedHandoverRoute
   '/history': typeof AuthenticatedHistoryRouteWithChildren
   '/leadership': typeof AuthenticatedLeadershipRoute
   '/membership': typeof AuthenticatedMembershipRoute
@@ -661,6 +675,7 @@ export interface FileRoutesByFullPath {
   '/$schoolSlug/education': typeof SchoolSlugAuthedEducationRoute
   '/$schoolSlug/events': typeof SchoolSlugAuthedEventsRoute
   '/$schoolSlug/finance': typeof SchoolSlugAuthedFinanceRoute
+  '/$schoolSlug/handover': typeof SchoolSlugAuthedHandoverRoute
   '/$schoolSlug/history': typeof SchoolSlugAuthedHistoryRouteWithChildren
   '/$schoolSlug/leadership': typeof SchoolSlugAuthedLeadershipRoute
   '/$schoolSlug/membership': typeof SchoolSlugAuthedMembershipRoute
@@ -724,6 +739,7 @@ export interface FileRoutesByTo {
   '/education': typeof AuthenticatedEducationRoute
   '/events': typeof AuthenticatedEventsRoute
   '/finance': typeof AuthenticatedFinanceRoute
+  '/handover': typeof AuthenticatedHandoverRoute
   '/leadership': typeof AuthenticatedLeadershipRoute
   '/membership': typeof AuthenticatedMembershipRoute
   '/mezmur': typeof AuthenticatedMezmurRoute
@@ -750,6 +766,7 @@ export interface FileRoutesByTo {
   '/$schoolSlug/education': typeof SchoolSlugAuthedEducationRoute
   '/$schoolSlug/events': typeof SchoolSlugAuthedEventsRoute
   '/$schoolSlug/finance': typeof SchoolSlugAuthedFinanceRoute
+  '/$schoolSlug/handover': typeof SchoolSlugAuthedHandoverRoute
   '/$schoolSlug/leadership': typeof SchoolSlugAuthedLeadershipRoute
   '/$schoolSlug/membership': typeof SchoolSlugAuthedMembershipRoute
   '/$schoolSlug/mezmur': typeof SchoolSlugAuthedMezmurRoute
@@ -815,6 +832,7 @@ export interface FileRoutesById {
   '/_authenticated/education': typeof AuthenticatedEducationRoute
   '/_authenticated/events': typeof AuthenticatedEventsRoute
   '/_authenticated/finance': typeof AuthenticatedFinanceRoute
+  '/_authenticated/handover': typeof AuthenticatedHandoverRoute
   '/_authenticated/history': typeof AuthenticatedHistoryRouteWithChildren
   '/_authenticated/leadership': typeof AuthenticatedLeadershipRoute
   '/_authenticated/membership': typeof AuthenticatedMembershipRoute
@@ -844,6 +862,7 @@ export interface FileRoutesById {
   '/$schoolSlug/_authed/education': typeof SchoolSlugAuthedEducationRoute
   '/$schoolSlug/_authed/events': typeof SchoolSlugAuthedEventsRoute
   '/$schoolSlug/_authed/finance': typeof SchoolSlugAuthedFinanceRoute
+  '/$schoolSlug/_authed/handover': typeof SchoolSlugAuthedHandoverRoute
   '/$schoolSlug/_authed/history': typeof SchoolSlugAuthedHistoryRouteWithChildren
   '/$schoolSlug/_authed/leadership': typeof SchoolSlugAuthedLeadershipRoute
   '/$schoolSlug/_authed/membership': typeof SchoolSlugAuthedMembershipRoute
@@ -909,6 +928,7 @@ export interface FileRouteTypes {
     | '/education'
     | '/events'
     | '/finance'
+    | '/handover'
     | '/history'
     | '/leadership'
     | '/membership'
@@ -938,6 +958,7 @@ export interface FileRouteTypes {
     | '/$schoolSlug/education'
     | '/$schoolSlug/events'
     | '/$schoolSlug/finance'
+    | '/$schoolSlug/handover'
     | '/$schoolSlug/history'
     | '/$schoolSlug/leadership'
     | '/$schoolSlug/membership'
@@ -1001,6 +1022,7 @@ export interface FileRouteTypes {
     | '/education'
     | '/events'
     | '/finance'
+    | '/handover'
     | '/leadership'
     | '/membership'
     | '/mezmur'
@@ -1027,6 +1049,7 @@ export interface FileRouteTypes {
     | '/$schoolSlug/education'
     | '/$schoolSlug/events'
     | '/$schoolSlug/finance'
+    | '/$schoolSlug/handover'
     | '/$schoolSlug/leadership'
     | '/$schoolSlug/membership'
     | '/$schoolSlug/mezmur'
@@ -1091,6 +1114,7 @@ export interface FileRouteTypes {
     | '/_authenticated/education'
     | '/_authenticated/events'
     | '/_authenticated/finance'
+    | '/_authenticated/handover'
     | '/_authenticated/history'
     | '/_authenticated/leadership'
     | '/_authenticated/membership'
@@ -1120,6 +1144,7 @@ export interface FileRouteTypes {
     | '/$schoolSlug/_authed/education'
     | '/$schoolSlug/_authed/events'
     | '/$schoolSlug/_authed/finance'
+    | '/$schoolSlug/_authed/handover'
     | '/$schoolSlug/_authed/history'
     | '/$schoolSlug/_authed/leadership'
     | '/$schoolSlug/_authed/membership'
@@ -1330,6 +1355,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFinanceRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/handover': {
+      id: '/_authenticated/handover'
+      path: '/handover'
+      fullPath: '/handover'
+      preLoaderRoute: typeof AuthenticatedHandoverRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/history': {
       id: '/_authenticated/history'
       path: '/history'
@@ -1524,6 +1556,13 @@ declare module '@tanstack/react-router' {
       path: '/finance'
       fullPath: '/$schoolSlug/finance'
       preLoaderRoute: typeof SchoolSlugAuthedFinanceRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/handover': {
+      id: '/$schoolSlug/_authed/handover'
+      path: '/handover'
+      fullPath: '/$schoolSlug/handover'
+      preLoaderRoute: typeof SchoolSlugAuthedHandoverRouteImport
       parentRoute: typeof SchoolSlugAuthedRoute
     }
     '/$schoolSlug/_authed/history': {
@@ -1882,6 +1921,7 @@ interface SchoolSlugAuthedRouteChildren {
   SchoolSlugAuthedEducationRoute: typeof SchoolSlugAuthedEducationRoute
   SchoolSlugAuthedEventsRoute: typeof SchoolSlugAuthedEventsRoute
   SchoolSlugAuthedFinanceRoute: typeof SchoolSlugAuthedFinanceRoute
+  SchoolSlugAuthedHandoverRoute: typeof SchoolSlugAuthedHandoverRoute
   SchoolSlugAuthedHistoryRoute: typeof SchoolSlugAuthedHistoryRouteWithChildren
   SchoolSlugAuthedLeadershipRoute: typeof SchoolSlugAuthedLeadershipRoute
   SchoolSlugAuthedMembershipRoute: typeof SchoolSlugAuthedMembershipRoute
@@ -1912,6 +1952,7 @@ const SchoolSlugAuthedRouteChildren: SchoolSlugAuthedRouteChildren = {
   SchoolSlugAuthedEducationRoute: SchoolSlugAuthedEducationRoute,
   SchoolSlugAuthedEventsRoute: SchoolSlugAuthedEventsRoute,
   SchoolSlugAuthedFinanceRoute: SchoolSlugAuthedFinanceRoute,
+  SchoolSlugAuthedHandoverRoute: SchoolSlugAuthedHandoverRoute,
   SchoolSlugAuthedHistoryRoute: SchoolSlugAuthedHistoryRouteWithChildren,
   SchoolSlugAuthedLeadershipRoute: SchoolSlugAuthedLeadershipRoute,
   SchoolSlugAuthedMembershipRoute: SchoolSlugAuthedMembershipRoute,
@@ -1996,6 +2037,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedEducationRoute: typeof AuthenticatedEducationRoute
   AuthenticatedEventsRoute: typeof AuthenticatedEventsRoute
   AuthenticatedFinanceRoute: typeof AuthenticatedFinanceRoute
+  AuthenticatedHandoverRoute: typeof AuthenticatedHandoverRoute
   AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRouteWithChildren
   AuthenticatedLeadershipRoute: typeof AuthenticatedLeadershipRoute
   AuthenticatedMembershipRoute: typeof AuthenticatedMembershipRoute
@@ -2026,6 +2068,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedEducationRoute: AuthenticatedEducationRoute,
   AuthenticatedEventsRoute: AuthenticatedEventsRoute,
   AuthenticatedFinanceRoute: AuthenticatedFinanceRoute,
+  AuthenticatedHandoverRoute: AuthenticatedHandoverRoute,
   AuthenticatedHistoryRoute: AuthenticatedHistoryRouteWithChildren,
   AuthenticatedLeadershipRoute: AuthenticatedLeadershipRoute,
   AuthenticatedMembershipRoute: AuthenticatedMembershipRoute,

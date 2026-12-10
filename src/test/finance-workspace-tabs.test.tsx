@@ -42,9 +42,11 @@ describe('Finance student workspace destinations', () => {
     expect(nav.map(item => [item.to, item.tab, item.dept])).toEqual([
       ['/department', 'dashboard', department.id], ['/department', 'finance-overview', department.id],
       ['/department', 'department-tasks', department.id], ['/department', 'department-report', department.id],
-      ['/history', undefined, undefined], ['/dashboard', undefined, undefined],
+      ['/handover', undefined, undefined], ['/history', undefined, undefined], ['/dashboard', undefined, undefined],
     ]);
     expect(workspacePrimaryNavFor('student', true, assignment, [department], today).map(item => item.key)).toEqual(['ld-finance-dashboard', 'ld-finance', 'ld-finance-tasks', 'ld-back']);
+    expect(nav.filter(item => item.key === 'ld-handover')).toHaveLength(1);
+    expect(nav.find(item => item.key === 'ld-handover')?.to).toBe('/handover');
     expect(workspaceNavFor('student', false, assignment, [department], today).some(item => item.key.startsWith('ld-'))).toBe(false);
   });
   it('withholds Finance destinations from ended appointments and foreign school records', () => {

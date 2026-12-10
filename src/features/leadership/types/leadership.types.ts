@@ -1,4 +1,5 @@
 export interface LeadershipPosition {
+  officeRole?: "chairperson" | "vice_chairperson" | "secretary";
   id: string;
   tenant_id: string;
   departmentId: string;

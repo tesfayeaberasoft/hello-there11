@@ -28,6 +28,7 @@ export function workspaceAllows(role: User['role'] | undefined, path: string, ow
     return category === undefined || category === 'timeline' || category === 'report'
       ? canViewHistory(role, ownHistoryDepartments) : historicalAccess(role, ownHistoryDepartments).categories.some(item => item === category);
   }
+  if (segments.includes('handover')) return role === 'student' ? ownHistoryDepartments.length > 0 : can(role, 'handover.view');
   if (role === 'teacher' && segments.includes('students')) return false;
   if (SHARED_SEGMENTS.has(segment)) return true;
   if ((role === 'school_manager' || role === 'manager') && CHAIRPERSON_HIDDEN_DEPARTMENTS.has(segment)) return false;

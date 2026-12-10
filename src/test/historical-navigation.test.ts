@@ -33,8 +33,10 @@ describe("historical navigation and route access", () => {
     const assignment: RoleHolder = { id: "asset-head", tenant_id: "school-baja", studentId: "s-1", departmentId: department.id, roleTitle: "ኃላፊ", meetingsHeld: 0, meetingsAttended: 0, since: "2026-01-01", status: "active" };
     const items = workspaceNavFor("student", true, assignment, [department], "2026-12-07");
     expect(items.filter(item => item.key === "ld-historical")).toHaveLength(1);
-    expect(leadershipNavFor(assignment, [department], "2026-12-07").map(item => item.label)).toEqual(["ዳሽቦርድ", "ንብረት", "ተግባራት", "ሪፖርቶች", "ታሪካዊ መረጃ"]);
+    expect(items.filter(item => item.key === "ld-handover").map(item => item.to)).toEqual(["/handover"]);
+    expect(leadershipNavFor(assignment, [department], "2026-12-07").map(item => item.label)).toEqual(["ዳሽቦርድ", "ንብረት", "ተግባራት", "ሪፖርቶች", "ርክክብ", "ታሪካዊ መረጃ"]);
     expect(workspaceNavFor("student", false, assignment, [department], "2026-12-07").some(item => item.key === "ld-historical")).toBe(false);
+    expect(workspaceNavFor("student", false, assignment, [department], "2026-12-07").some(item => item.key === "ld-handover")).toBe(false);
     expect(workspaceAllows("student", "/baja/history", ["assets"])).toBe(true);
     expect(workspaceAllows("student", "/baja/history/assets", ["assets"])).toBe(true);
     expect(workspaceAllows("student", "/baja/history/finance", ["assets"])).toBe(false);

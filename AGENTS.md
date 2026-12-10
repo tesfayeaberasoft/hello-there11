@@ -77,3 +77,5 @@ use the editor.
 - Department heads must be active student accounts of a registered student in the same school (`eligibleDepartmentHeads`); legacy unlinked sample heads are stripped by `cleanOrphanDepartmentHeads` (seed + store v15), handing their tasks/announcements to the chairperson so nothing is orphaned.
 
 - Cross-module visual refinements belong in shared UI/common primitives and semantic CSS tokens; preserve their event handlers and domain adapters so presentation changes cannot alter scoped workflows.
+
+- Chairperson return navigation uses the shared ChairpersonReturnLink above sidebar and phone destinations, gated by the existing presentation context; this preserves tenant-scoped URL switching without account writes.

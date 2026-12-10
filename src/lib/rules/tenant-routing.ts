@@ -82,6 +82,7 @@ const LEGACY_STATIC_SUBPATHS = {
   "/profile": "/$schoolSlug/profile",
   "/reports": "/$schoolSlug/reports",
   "/history": "/$schoolSlug/history",
+  "/handover": "/$schoolSlug/handover",
   "/history/students": "/$schoolSlug/history/students",
   "/history/education": "/$schoolSlug/history/education",
   "/history/leadership": "/$schoolSlug/history/leadership",

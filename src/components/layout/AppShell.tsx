@@ -1,3 +1,4 @@
+import { ChairpersonReturnLink } from "./ChairpersonReturnLink";
 import { useChairpersonStudent } from '@/context/chairperson-student';
 import { useTeachingWorkspace } from '@/context/teaching-workspace';
 import { useEffect, useState, type ReactNode } from "react";
@@ -90,6 +91,7 @@ export function SidebarLinks({ items, collapsed }: { items: NavItem[]; collapsed
     const flat = groups.flatMap((g) => items.filter((i) => i.group === g));
     return (
       <nav>
+        <ChairpersonReturnLink collapsed={collapsed} />
         <ul className="space-y-1">{flat.map(link)}</ul>
       </nav>
     );
@@ -97,6 +99,7 @@ export function SidebarLinks({ items, collapsed }: { items: NavItem[]; collapsed
 
   return (
     <nav className="space-y-4">
+      <ChairpersonReturnLink collapsed={collapsed} />
       {groups.map((g) => {
         const list = items.filter((i) => i.group === g);
         if (!list.length) return null;
@@ -212,20 +215,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isActive = useActive();
   const { active: assignments } = useMyLeadership();
   const departments = useDb((s) => s.departments);
+  const handovers = useDb((s) => s.handoverRecords);
   const shellSearch: Record<string, unknown> = useRouterState({ select: (s) => s.location.search });
   const chosenDept = typeof shellSearch["d"] === "string" ? shellSearch["d"] : undefined;
   const pathname = useRouterState({ select: s => s.location.pathname });
   const selectedAssignment = chosenDept ? assignments.find(h => h.departmentId === chosenDept) : assignments[0];
-  const inDepartment = pathname === scope('/department') || (pathname === scope('/announcements') && !!chosenDept) || (pathname.startsWith(scope('/history')) && assignments.length > 0);
+  const inDepartment = pathname === scope('/department') || (pathname === scope('/announcements') && !!chosenDept) || ((pathname.startsWith(scope('/history')) || pathname === scope('/handover')) && assignments.length > 0);
   // Holding a leadership assignment alone never adds management links to the student menu.
   const teachersList = useDb((s) => s.teachers);
   const shellTenantId = useDb((s) => s.tenantId);
   const teaching = useTeachingWorkspace();
   const inTeaching = !!teaching;
   const studentView = useChairpersonStudent();
-  const rawItems = inTeaching ? teachingNavFor(teaching.student, teachersList, shellTenantId, tenantSlug, [], true) : workspaceNavFor(user?.role, inDepartment, selectedAssignment, departments, undefined, !!user?.teacherOnly);
+  const rawItems = inTeaching ? teachingNavFor(teaching.student, teachersList, shellTenantId, tenantSlug, [], true) : workspaceNavFor(user?.role, inDepartment, selectedAssignment, departments, undefined, !!user?.teacherOnly, handovers);
   const items = studentView ? rawItems.map(item => ({ ...item, mode: 'student' as const })) : rawItems;
-  const rawPrimary = inTeaching ? [...items.filter(item => item.key !== 'ld-back').slice(0, 3), ...items.filter(item => item.key === 'ld-back')] : workspacePrimaryNavFor(user?.role, inDepartment, selectedAssignment, departments, undefined, !!user?.teacherOnly);
+  const rawPrimary = inTeaching ? [...items.filter(item => item.key !== 'ld-back').slice(0, 3), ...items.filter(item => item.key === 'ld-back')] : workspacePrimaryNavFor(user?.role, inDepartment, selectedAssignment, departments, undefined, !!user?.teacherOnly, handovers);
   const primary = studentView ? rawPrimary.map(item => ({ ...item, mode: 'student' as const })) : rawPrimary;
   const signOut = useAskLogout();
   const wide = !collapsed;
@@ -349,6 +353,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Phone bottom navigation (Android style) */}
       <nav className="fixed inset-x-0 bottom-0 z-40 bg-card/95 pb-safe shadow-bar backdrop-blur md:hidden" aria-label={t.nav.menu}>
+        <ChairpersonReturnLink mobile />
         <ul className="grid grid-cols-5">
           {primary.map((item) => {
             const active = isActive(item.to, item.tab, item.dept, item.key);

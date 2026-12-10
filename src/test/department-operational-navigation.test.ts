@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
-import { leadershipNavFor } from '@/components/layout/nav-config';
+import { leadershipNavFor, workspaceNavFor } from '@/components/layout/nav-config';
 import { assetDepartmentView, departmentNavActive, developmentView, financeDepartmentView } from '@/lib/rules/department-navigation';
 import { departmentWorkspaceActor, workspaceAssignments, DEPARTMENT_ROLES } from '@/lib/rules/department-workspace';
 import { can, type Permission } from '@/lib/permissions';
@@ -73,7 +73,9 @@ describe('assigned department operational capabilities', () => {
   });
   it('gives an Asset student head the four operational labels plus scoped history', () => {
     const nav = leadershipNavFor(holder('assets'), [department('assets')], today);
-    expect(nav.map(item => item.label)).toEqual(['ዳሽቦርድ', 'ንብረት', 'ተግባራት', 'ሪፖርቶች', 'ታሪካዊ መረጃ']);
+    expect(nav.map(item => item.label)).toEqual(['ዳሽቦርድ', 'ንብረት', 'ተግባራት', 'ሪፖርቶች', 'ርክክብ', 'ታሪካዊ መረጃ']);
+    expect(nav.filter(item => item.key === 'ld-handover').map(item => item.to)).toEqual(['/handover']);
+    expect(workspaceNavFor('student', false, holder('assets'), [department('assets')], today).some(item => item.group === 'department')).toBe(false);
   });
   it('selects only Development home and renders its dashboard with no tab', () => {
     const nav = leadershipNavFor(holder('development'), [department('development')], today);
@@ -93,8 +95,8 @@ describe('assigned department operational capabilities', () => {
   it.each(cases)('%s exposes all its operational destinations under the selected department', (key, tabs, permission) => {
     const dept = department(key), assignment = holder(key);
     const nav = leadershipNavFor(assignment, [dept], today);
-    expect(nav.filter(item => item.key !== 'ld-historical').map(item => item.tab ?? '')).toEqual(tabs);
-    expect(nav.filter(item => !['ld-announcements', 'ld-historical'].includes(item.key)).every(item => item.to === '/department' && item.dept === dept.id)).toBe(true);
+    expect(nav.filter(item => !['ld-historical', 'ld-handover'].includes(item.key)).map(item => item.tab ?? '')).toEqual(tabs);
+    expect(nav.filter(item => !['ld-announcements', 'ld-historical', 'ld-handover'].includes(item.key)).every(item => item.to === '/department' && item.dept === dept.id)).toBe(true);
     expect(nav.find(item => item.key === 'ld-historical')).toMatchObject({ to: '/history', label: 'ታሪካዊ መረጃ', group: 'department' });
     expect(nav.map(item => item.key)).not.toEqual(expect.arrayContaining(['ld-members','ld-schedule','ld-reports','ld-history']));
     const actor = departmentWorkspaceActor(user, [assignment], [dept], tenant, today, dept.id);

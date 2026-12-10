@@ -1,3 +1,5 @@
+import { isOfficeChairperson } from '@/lib/rules/school-office';
+import { chairpersonAccount, chairpersonHistory } from '@/lib/rules/chairperson-student';
 import { studentYearLocked, studentInYear } from "@/lib/rules/student-years";
 import { ScrollableStrip } from "@/components/common/ScrollableStrip";
 import { UserAvatar } from "@/components/common/UserAvatar";
@@ -149,6 +151,7 @@ function StudentAccount({ id, embedded, readOnly = false }: { id: string; embedd
   const st = db.students.find((x) => x.id === id);
   if (!st || (!edit && !accounts)) return null;
   const account = db.users.find((u) => u.studentId === id);
+  const chair = db.tenantId && db.tenantSlug ? isOfficeChairperson(db, st.id, { id: db.tenantId, slug: db.tenantSlug }) || chairpersonAccount(db.users, st, { id: db.tenantId, slug: db.tenantSlug }) : undefined;
   const year = db.academicYears.find((y) => y.status === "active");
   const enrollment = st.enrollments.find((en) => en.academicYearId === year?.id);
   const active = st.status === "active";
@@ -164,7 +167,7 @@ function StudentAccount({ id, embedded, readOnly = false }: { id: string; embedd
       />
       {account?.mustChangePassword && <p className="text-xs font-medium text-brand-deep">{c.mustChange}</p>}
       <div className="flex flex-wrap items-start gap-2">
-        {edit &&
+        {edit && !chair &&
           (st.status === "graduated" ? (
             <p className="text-xs text-muted-foreground">{s.graduatedLocked}</p>
           ) : (
@@ -179,7 +182,7 @@ function StudentAccount({ id, embedded, readOnly = false }: { id: string; embedd
               }}
             />
           ))}
-        {accounts &&
+        {accounts && !chair &&
           (account ? (
             <ConfirmButton
               label={c.resetPassword}
@@ -229,9 +232,12 @@ export function StudentProfile({ id, embedded = false, academicYearId, readOnly 
   const original = db.students.find((x) => x.id === id);
   const active = academicYearId ? db.academicYears.find(y => y.id === academicYearId) : db.academicYears.find(y => y.status === "active");
   const st = original && active ? studentInYear(original, active.id, active) ?? original : original;
+  const chair = st && chairpersonHistory(db.users, st, db.tenantId && db.tenantSlug ? { id: db.tenantId, slug: db.tenantSlug } : undefined);
   const edit = editPermission && !readOnly && !studentYearLocked(db, active?.id);
   const classes = db.classes.filter((c) => c.academicYearId === active?.id);
   if (!st || !allowed) return <p className="text-sm text-muted-foreground">{s.denied}</p>;
+  const protectedChair = Boolean(db.tenantId && db.tenantSlug && isOfficeChairperson(db, st.id, { id: db.tenantId, slug: db.tenantSlug }) || chair);
+  const canonicalChairHistory = db.leadershipAssignments.some(a => a.studentId === id && a.tenant_id === db.tenantId && db.leadershipPositions.some(p => p.id === a.positionId && p.tenant_id === db.tenantId && p.officeRole === "chairperson"));
   const summary = studentSummary(db.attendanceSessions, id);
 
   if (draft && edit) {
@@ -253,20 +259,20 @@ export function StudentProfile({ id, embedded = false, academicYearId, readOnly 
             toast.error(t.errors.usernameTaken);
             return;
           }
-          db.updateStudent(id, { ...draft, ...(original?.classId !== st.classId ? { classId: original?.classId ?? draft.classId } : {}), status, enrollments: active && draft.classId && !st.enrollments.some(en => en.academicYearId === active.id) ? [...st.enrollments, { academicYearId: active.id, classId: draft.classId, status: "enrolled" }] : st.enrollments.map((en) => (en.academicYearId === active?.id ? { ...en, classId: draft.classId } : en)) }, active?.id);
+          db.updateStudent(id, { ...draft, ...(original?.classId !== st.classId ? { classId: original?.classId ?? draft.classId } : {}), status: protectedChair ? (original?.status ?? st.status) : status, enrollments: active && draft.classId && !st.enrollments.some(en => en.academicYearId === active.id) ? [...st.enrollments, { academicYearId: active.id, classId: draft.classId, status: "enrolled" }] : st.enrollments.map((en) => (en.academicYearId === active?.id ? { ...en, classId: draft.classId } : en)) }, active?.id);
           toast.success(s.success);
           setDraft(null);
         }}
       >
         <h3 className="font-semibold text-navy">{s.edit}</h3>
         <StudentFields value={draft} onChange={setDraft} classes={classes} />
-        <Field label={s.status}>
+        {!protectedChair && <Field label={s.status}>
           <select className={selectClass} value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
             {(["active", "inactive", "graduated"] as const).map((v) => (
               <option key={v} value={v}>{s[v]}</option>
             ))}
           </select>
-        </Field>
+        </Field>}
         <div className="sticky bottom-0 z-10 -mx-4 flex gap-2 border-t bg-card px-4 py-3 md:static md:mx-0 md:justify-end md:border-0 md:p-0">
           <Button type="button" variant="outline" className="tap flex-1 md:flex-none" onClick={() => setDraft(null)}>{s.back}</Button>
           <Button type="submit" className="tap flex-1 md:flex-none">{s.save}</Button>
@@ -369,6 +375,11 @@ export function StudentProfile({ id, embedded = false, academicYearId, readOnly 
 
         {activeProfileTab === "leadership" && canViewLeadership && <Block title={t.membershipLeadership.profileTabs.leadership} embedded={embedded}>
           <div className="space-y-2">
+            {chair && !canonicalChairHistory && <article className="grid gap-2 rounded-xl border p-3 text-sm sm:grid-cols-3">
+              <span className="break-words font-medium text-navy">{chair.title}</span>
+              <span><DateText iso={chair.startDate} /></span>
+              <StatusBadge status={chair.active ? "active" : "inactive"} label={chair.active ? t.status.active : t.status.inactive} />
+            </article>}
             {db.leadershipAssignments.filter((row) => row.studentId === id && row.tenant_id === (db.tenantId ?? "school-baja")).sort((a, b) => b.startDate.localeCompare(a.startDate)).map((row) => (
               <article key={row.id} className="grid gap-1 rounded-xl border p-3 text-sm sm:grid-cols-4">
                 <span>{db.departments.find((department) => department.id === row.departmentId)?.name ?? s.empty}</span>
@@ -377,7 +388,7 @@ export function StudentProfile({ id, embedded = false, academicYearId, readOnly 
                 <StatusBadge status={row.status} label={t.membershipLeadership.assignmentStatuses[row.status]} />
               </article>
             ))}
-            {!db.leadershipAssignments.some((row) => row.studentId === id && row.tenant_id === (db.tenantId ?? "school-baja")) && <p className="text-sm text-muted-foreground">{s.empty}</p>}
+            {!chair && !db.leadershipAssignments.some((row) => row.studentId === id && row.tenant_id === (db.tenantId ?? "school-baja")) && <p className="text-sm text-muted-foreground">{s.empty}</p>}
           </div>
         </Block>}
 

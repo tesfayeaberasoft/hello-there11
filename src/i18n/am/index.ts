@@ -17,6 +17,7 @@ import { systemAdmin } from "./tenant";
 import { membershipLeadership } from "./membership-leadership";
 import { studentLeadership } from "./student-leadership";
 import { history } from "./history";
+import { handover } from "./handover";
 
 export const am = {
   reports,
@@ -38,4 +39,5 @@ export const am = {
   membershipLeadership,
   studentLeadership,
   history,
+  handover,
 };

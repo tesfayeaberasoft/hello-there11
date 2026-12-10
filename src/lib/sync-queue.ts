@@ -4,6 +4,7 @@ import type { TaskInput } from '@/lib/rules/tasks';
 import type { Assessment, LessonSchedule, SchoolClass } from "@/types/models";
 import type { ScorePublication } from '@/lib/rules/score-publication';
 import type { Phase3Mutation } from "@/types/phase3";
+import type { HandoverMutation } from "@/features/handover/types/handover.types";
 /**
  * Offline sync queue persisted in IndexedDB. Each record carries a device-generated `clientUuid`
  * so the server never inserts it twice. When online, writes go straight to the API; when offline
@@ -35,6 +36,7 @@ export function currentScope(): SyncScope {
 }
 
 export type SyncPayload =
+  | { kind: "handover_mutation"; data: HandoverMutation }
   | { kind: "history_save"; data: HistoryMutation }
   | { kind: "teacher_save"; data: TeacherInput }
   | { kind: 'score_publish'; data: ScorePublication }
@@ -68,6 +70,7 @@ export type SyncPayload =
 
 function send(p: SyncPayload, clientUuid: string): Promise<ApiResult<unknown>> {
   switch (p.kind) {
+    case "handover_mutation": return api.handovers.save(p.data, clientUuid);
     case "history_save": return api.history.save(p.data, clientUuid);
     case "teacher_save": return api.teachers.save(p.data, clientUuid);
     case 'score_publish': return api.publications.publish(p.data, clientUuid);
@@ -301,6 +304,9 @@ export async function submitOrQueue(payload: SyncPayload, label: string): Promis
   const clientUuid = uuid();
   const queueLocally = async (): Promise<SubmitOutcome> => {
     if (!sameSyncScope(scope, currentScope())) return { ok: false, error: t.toast.noPermission, conflict: false };
+    if (!isOnlineNow() && payload.kind === "handover_mutation" && payload.data.kind === "transition" && ["approved", "accepted", "completed"].includes(payload.data.data.to)) {
+      return { ok: false, error: t.handover.errors.online_required, conflict: false };
+    }
     let item: SyncItem;
     try {
       item = await useSyncQueue.getState().enqueue(payload, label, clientUuid);
@@ -313,6 +319,7 @@ export async function submitOrQueue(payload: SyncPayload, label: string): Promis
     if (usingMockApi()) {
       const db = useDb.getState();
       const result = payload.kind === "attendance" ? db.submitAttendance({ ...payload.data, clientUuid: item.clientUuid })
+        : payload.kind === "handover_mutation" ? db.saveHandoverMutation(payload.data)
         : payload.kind === "history_save" ? db.saveHistoryMutation(payload.data)
         : payload.kind === "organization_save" ? db.applyOrganizationChange(payload.data)
         : payload.kind === "teacher_save" ? db.saveTeacher({ ...payload.data, clientUuid: item.clientUuid })

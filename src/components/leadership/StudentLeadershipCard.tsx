@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Dialog, SafeDialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter } from '@/components/common/AdaptiveDialog';
 import { Link } from "@tanstack/react-router";
 import { Briefcase, ArrowRight } from "lucide-react";
 import { t } from "@/i18n";
@@ -13,6 +15,7 @@ import { activeTeachingResponsibilities } from "@/lib/rules/teacher-registration
 
 /** Summary only: management happens on the separate department dashboard. */
 export function StudentLeadershipCard() {
+  const [viceOpen, setViceOpen] = useState(false);
   const { active } = useMyLeadership();
   const departments = useDb((s) => s.departments);
   const scope = useScopedPath();
@@ -41,11 +44,11 @@ export function StudentLeadershipCard() {
                   </p>
                 </div>
               </div>
-              <Button asChild className="tap mt-3 h-auto w-full whitespace-normal sm:w-auto">
+              {dept?.standardKey === "secretary" && h.roleTitle === t.organization.officeRoles.vice_chairperson ? <Button className="tap mt-3 h-auto w-full whitespace-normal sm:w-auto" onClick={() => setViceOpen(true)}>{t.organization.vicePage}</Button> : <Button asChild className="tap mt-3 h-auto w-full whitespace-normal sm:w-auto">
                 <Link to={scope("/department") as "/department"} search={{ d: h.departmentId } as never}>
                   <span className="min-w-0 break-words">{L.openDepartment}</span><ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
                 </Link>
-              </Button>
+              </Button>}
             </li>
           );
         })}
@@ -67,6 +70,7 @@ export function StudentLeadershipCard() {
           </li>
         ))}
       </ul>
+      <Dialog open={viceOpen && active.some(h => h.roleTitle === t.organization.officeRoles.vice_chairperson)} onOpenChange={setViceOpen}><SafeDialogContent><DialogHeader><DialogTitle>{t.organization.vicePage}</DialogTitle><DialogDescription>{t.organization.officeRoles.vice_chairperson}</DialogDescription></DialogHeader><DialogBody><p className="break-words leading-relaxed">{t.organization.vicePageHint}</p></DialogBody><DialogFooter><Button onClick={() => setViceOpen(false)}>{t.actions.close}</Button></DialogFooter></SafeDialogContent></Dialog>
     </Panel>
   );
 }

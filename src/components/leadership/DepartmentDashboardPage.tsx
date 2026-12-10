@@ -22,6 +22,7 @@ import { assetDepartmentView, developmentView, financeDepartmentView } from '@/l
 import { TasksPage } from '@/components/tasks/TasksPage';
 import { AttendancePage } from "@/components/attendance/AttendancePage";
 import { useMyLeadership } from "./use-my-leadership";
+import { departmentOperationsAllowed } from "@/features/handover/rules/handoverRules";
 
 const L = t.studentLeadership;
 
@@ -42,6 +43,11 @@ export function DepartmentDashboardPage() {
   ) : undefined;
   const back = <Button asChild variant="outline" className="tap h-auto whitespace-normal"><Link to={scope("/dashboard") as "/dashboard"}><ArrowLeft className="h-4 w-4 shrink-0" /><span className="min-w-0 break-words">{L.backToStudent}</span></Link></Button>;
   if (!assignment || !dept || !key || !actor) return <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 text-center"><ShieldOff className="h-8 w-8 text-destructive" /><h1 className="text-lg font-semibold">{L.noAccessTitle}</h1><p className="text-sm text-muted-foreground">{L.noAccessBody}</p>{back}</div>;
+  if (!departmentOperationsAllowed(db.handoverRecords, actor, db.tenantId ?? "", dept.id)) return <div className="min-w-0 space-y-5">
+    <PageHeader title={dept.name} actions={back} />
+    <div role="alert" className="min-w-0 rounded-lg border border-warning/40 bg-warning/10 p-4 text-warning-foreground"><p className="break-words">{t.handover.gateBlocked}</p></div>
+    <Button asChild><Link to={scope("/handover") as "/handover"}>{t.handover.title}</Link></Button>
+  </div>;
 
   const content = search["tab"] === "department-report" ? <ReportsPage department={key} />
     : key === "membership" ? (search["tab"] === "membership-attendance" ? <AttendancePage /> : <MembershipPage />)

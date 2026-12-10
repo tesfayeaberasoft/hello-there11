@@ -43,6 +43,7 @@ export type Permission =
   | "announcements.create_department"
   | "reports.view"
   | "history.view"
+  | "handover.view"
   | "export_reports"
   | "membership.view"
   | "membership.manage"
@@ -145,6 +146,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
 
 export function can(role: Role | undefined, perm: Permission): boolean {
   if (!role) return false;
+  if (perm === 'handover.view') return ['school_manager', 'manager', 'membership_head', 'education_head', 'communication_head', 'secretary', 'finance_head', 'finance', 'asset_head', 'asset', 'mezmur_head', 'mezmur', 'arts_head', 'development_head', 'development'].includes(role);
   if (perm === 'history.view') return canViewHistory(role);
   if (perm === 'reports.view' || perm === 'export_reports') return ['school_manager','manager','membership_head','education_head','finance_head','finance','asset_head','asset','mezmur_head','mezmur','arts_head','communication_head','secretary','development_head','development'].includes(role);
   return ROLE_PERMISSIONS[role]?.includes(perm) ?? false;

@@ -1,3 +1,8 @@
+import { ensureSchoolOffice, officePresentationActor, isOfficeChairperson } from '@/lib/rules/school-office';
+import { isOnlineNow } from "@/hooks/use-online";
+import type { HandoverAttachment, HandoverAuditLog, HandoverDiscrepancy, HandoverItem, HandoverMutation, HandoverRecord, HandoverSignature, HandoverVerification } from "@/features/handover/types/handover.types";
+import { applyHandoverMutation } from "@/features/handover/services/handoverStore";
+import { departmentOperationsAllowed } from "@/features/handover/rules/handoverRules";
 import { ensureChairpersonStudent } from '@/lib/rules/chairperson-student';
 import { studentYearLocked } from "@/lib/rules/student-years";
 import type { HistoryMutation } from "@/features/historical-data/types/part2";
@@ -125,6 +130,13 @@ const correctionMessage: Record<CorrectionError, string> = {
 };
 
 export interface DbData {
+  handoverRecords: HandoverRecord[];
+  handoverItems: HandoverItem[];
+  handoverVerifications: HandoverVerification[];
+  handoverDiscrepancies: HandoverDiscrepancy[];
+  handoverAttachments: HandoverAttachment[];
+  handoverSignatures: HandoverSignature[];
+  handoverAudits: HandoverAuditLog[];
   historyMutations: HistoryMutation[];
   membershipEnrollments: MembershipEnrollment[];
   membershipEvents: MembershipEvent[];
@@ -173,6 +185,13 @@ export interface DbData {
 export function seedData(): DbData {
   const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
   const data: DbData = clone({
+    handoverRecords: [],
+    handoverItems: [],
+    handoverVerifications: [],
+    handoverDiscrepancies: [],
+    handoverAttachments: [],
+    handoverSignatures: [],
+    handoverAudits: [],
     historyMutations: [],
     membershipEnrollments: [],
     membershipEvents: [],
@@ -477,6 +496,7 @@ export function tenantSeedData(school: (Pick<School, "slug" | "schoolName"> & Pa
   if (school && isDemoTenant(school.slug)) completeReportSamples(data, tenantId, school.slug);
   seedDemoDepartmentHeads(data, tenantId, schoolSlug);
   if (school) ensureChairpersonStudent(data, { id: tenantId, slug: schoolSlug });
+  ensureSchoolOffice(data, { id: tenantId, slug: schoolSlug });
   return data;
 }
 
@@ -520,6 +540,7 @@ interface DbActions {
   resetDemo: () => void;
   restoreReportDemo: () => boolean;
   saveHistoryMutation: (mutation: HistoryMutation) => Result;
+  saveHandoverMutation: (mutation: HandoverMutation) => Result<HandoverRecord | undefined>;
   savePhase3: (record: Phase3Record) => Result<Phase3Record>;
   markPhase3Read: (id: string) => Result;
   logAudit: (module: string, action: string, entity: string, entityId: string, details: string) => void;
@@ -715,6 +736,13 @@ function stripBajaSeedFromTenant(data: Partial<DbData>): void {
 /** Upgrades saved on-device data from older versions (v1 had a separate "admin" role). */
 export function migrateDbData(persisted: unknown, version: number, tenantSlug: string | null = null): DbData {
   const data = (persisted ?? {}) as Partial<DbData>;
+  data.handoverRecords ??= [];
+  data.handoverItems ??= [];
+  data.handoverVerifications ??= [];
+  data.handoverDiscrepancies ??= [];
+  data.handoverAttachments ??= [];
+  data.handoverSignatures ??= [];
+  data.handoverAudits ??= [];
   data.historyMutations ??= [];
   data.scorePublications ??= [];
   if (version < 2) {
@@ -764,20 +792,31 @@ export function migrateDbData(persisted: unknown, version: number, tenantSlug: s
   if (version < 17 && tenantSlug) seedDemoDepartmentHeads(data, tenantId, tenantSlug);
   // v18 removes sample academic years that leaked into non-demo schools (unless already used).
   if (version < 18 && tenantSlug && !isDemoTenant(tenantSlug)) stripSeedAcademicYears(data);
+  ensureSchoolOffice(data as DbData, { id: tenantId, slug: schoolSlug });
   return data as DbData;
 }
 
-/** Reject stale sessions before applying any teacher or credential mutation. */
-function schoolActor(state: DbState, operation?: DepartmentKey): User | undefined {
+/** Validate the session without applying operational gates; handover review uses this actor. */
+function sessionActor(state: DbState): User | undefined {
   const session = useAuth.getState();
   if (session.tenantSlug !== state.tenantSlug) return undefined;
   const actor = state.users.find((user) => user.id === session.userId && user.active);
   const tenant = { id: state.tenantId ?? DEFAULT_TENANT_ID, slug: state.tenantSlug ?? DEFAULT_TENANT_SLUG };
   if (!actor || !inTenant(actor, tenant)) return undefined;
+  return officePresentationActor(actor, state, tenant);
+}
+
+/** Reject stale sessions and incoming leaders whose required handover is incomplete. */
+function schoolActor(state: DbState, operation?: DepartmentKey): User | undefined {
+  const actor = sessionActor(state);
+  const tenant = { id: state.tenantId ?? DEFAULT_TENANT_ID, slug: state.tenantSlug ?? DEFAULT_TENANT_SLUG };
+  if (!actor) return undefined;
+  if (!isSchoolManager(actor.role) && actor.departmentId && !departmentOperationsAllowed(state.handoverRecords, actor, tenant.id, actor.departmentId)) return undefined;
   if (actor.role !== 'student' || !operation) return actor;
   const department = state.departments.find(d => d.tenant_id === tenant.id && departmentKey(d) === operation && d.active !== false);
   const student = state.students.find(s => s.id === actor.studentId && s.tenantId === tenant.id && s.status === 'active');
   if (!department || !student) return undefined;
+  if (!departmentOperationsAllowed(state.handoverRecords, actor, tenant.id, department.id)) return undefined;
   return departmentWorkspaceActor(actor, workspaceAssignments(state.leadershipAssignments, state.leadershipPositions, state.roleHolders), state.departments, tenant, todayIso(), department.id, state.leadershipPolicies);
 }
 
@@ -906,9 +945,10 @@ export const useDb = create<DbState>()(
               set((s) => ({ users: [...s.users, { ...manager, ...(tid ? { tenantId: tid } : {}) }] }));
             }
             if (school) {
-              const data = { users: get().users.map(u => ({ ...u })), students: [...get().students], academicYears: get().academicYears };
+              const data = { users: get().users.map(u => ({ ...u })), students: [...get().students], academicYears: get().academicYears, departments: get().departments.map(d => ({ ...d })), leadershipPositions: get().leadershipPositions.map(p => ({ ...p })), leadershipAssignments: [...get().leadershipAssignments] };
               ensureChairpersonStudent(data, { id: tid!, slug: school.slug });
-              set({ users: data.users, students: data.students });
+              ensureSchoolOffice(data, { id: tid!, slug: school.slug });
+              set({ users: data.users, students: data.students, departments: data.departments, leadershipPositions: data.leadershipPositions, leadershipAssignments: data.leadershipAssignments });
             }
             return;
           }
@@ -945,9 +985,10 @@ export const useDb = create<DbState>()(
             set((s) => ({ users: [...s.users, { ...manager, ...(tid ? { tenantId: tid } : {}) }] }));
           }
           if (school) {
-            const data = { users: get().users.map(u => ({ ...u })), students: [...get().students], academicYears: get().academicYears };
+            const data = { users: get().users.map(u => ({ ...u })), students: [...get().students], academicYears: get().academicYears, departments: get().departments.map(d => ({ ...d })), leadershipPositions: get().leadershipPositions.map(p => ({ ...p })), leadershipAssignments: [...get().leadershipAssignments] };
             ensureChairpersonStudent(data, { id: tid!, slug: school.slug });
-            set({ users: data.users, students: data.students });
+              ensureSchoolOffice(data, { id: tid!, slug: school.slug });
+            set({ users: data.users, students: data.students, departments: data.departments, leadershipPositions: data.leadershipPositions, leadershipAssignments: data.leadershipAssignments });
           }
         },
         resetDemo: () => {
@@ -966,6 +1007,14 @@ export const useDb = create<DbState>()(
           return true;
         },
         logAudit: audit,
+        saveHandoverMutation: (mutation) => {
+          const state = get();
+          const actor = sessionActor(state);
+          const result = applyHandoverMutation(state, actor, mutation, isOnlineNow(), nowIso());
+          if (!result.ok) return fail(t.handover.errors[result.error]);
+          set(result.patch);
+          return ok(result.value);
+        },
         savePhase3: (record) => {
           const state=get();
           const actor=schoolActor(state, moduleForRecord(record.kind));
@@ -1027,7 +1076,7 @@ export const useDb = create<DbState>()(
         setLeaderAccountActive: (studentId, active, reason) => {
           const state = get();
           const target = leadershipAccountTarget(state, studentId);
-          if (!target || !target.account) return fail(t.toast.noPermission);
+          if (!target || !target.account || isOfficeChairperson(state, studentId, { id: state.tenantId ?? DEFAULT_TENANT_ID, slug: state.tenantSlug ?? DEFAULT_TENANT_SLUG })) return fail(t.toast.noPermission);
           const account = target.account;
           if (!reason.trim()) return fail(t.validation.invalid);
           if (account.active === active) return ok(undefined);
@@ -1079,7 +1128,7 @@ export const useDb = create<DbState>()(
         resetLeaderPassword: (studentId, temporaryPassword) => {
           const state = get();
           const target = leadershipAccountTarget(state, studentId);
-          if (!target || !target.account) return fail(t.toast.noPermission);
+          if (!target || !target.account || isOfficeChairperson(state, studentId, { id: state.tenantId ?? DEFAULT_TENANT_ID, slug: state.tenantSlug ?? DEFAULT_TENANT_SLUG })) return fail(t.toast.noPermission);
           const accountTarget = target.account;
           if (temporaryPassword.trim().length < 4) return fail(t.validation.invalid);
           if (accountTarget.password === temporaryPassword && target.student.password === temporaryPassword) return ok(undefined);
@@ -1549,7 +1598,7 @@ export const useDb = create<DbState>()(
           if (!actor || !can(actor.role, "leadership.manage")) return fail(t.toast.noPermission);
           if (!input.name.trim() || !state.departments.some((department) => department.id === input.departmentId && (!state.tenantSlug || department.tenant_id === tenantId))) return fail(t.validation.invalid);
           const existing = state.leadershipPositions.find((position) => position.id === input.id && position.tenant_id === tenantId);
-          const row: LeadershipPosition = { ...input, name: input.name.trim(), tenant_id: tenantId };
+          const row: LeadershipPosition = { ...input, ...(existing?.officeRole ? { officeRole: existing.officeRole } : {}), name: existing?.officeRole ? t.organization.officeRoles[existing.officeRole] : input.name.trim(), tenant_id: tenantId };
           set((current) => ({
             leadershipPositions: existing
               ? current.leadershipPositions.map((position) => position.id === row.id ? row : position)
@@ -2183,7 +2232,7 @@ export const useDb = create<DbState>()(
         },
         applyOrganizationChange: (change) => {
           const state = get();
-          const actor = state.users.find(u => u.id === useAuth.getState().userId);
+          const actor = schoolActor(state);
           if (!can(actor?.role, change.entity === "department" ? "departments.manage" : "divisions.manage")) return fail(t.toast.noPermission);
           const error = organizationError(state, change, state.tenantId ?? DEFAULT_TENANT_ID);
           if (error) return fail(error);
@@ -2330,7 +2379,7 @@ export const useDb = create<DbState>()(
     },
     {
       name: "ssms-db-v1",
-      version: 18,
+      version: 19,
       // v14 adds tenant-owned membership and leadership history without replacing saved records.
       migrate: (persisted, version) => migrateDbData(persisted, version, activeDbSlug),
       // Each school persists under its own key (see tenantDbKey) — the key follows activateTenant.

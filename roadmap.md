@@ -1,12 +1,56 @@
 # SSMS Roadmap
 
+## Current request: Handover Management Part 1 — 2026-12-10
+- [x] Add tenant-owned handover records, source-linked items, reviews, discrepancies, attachments, signatures and audit events
+- [x] Enforce the seven-state lifecycle, immutable approved/completed records, online-only final transitions and incoming-leader operational gates
+- [x] Add role-scoped navigation and an Amharic dashboard with metrics, department queues, activity and all required filters
+- [x] Align Finance, Asset and Historical Records menu regressions with handover visibility only inside management workspaces
+- [ ] Add isolation, lifecycle, immutability, permission and offline regressions; run the full Vitest suite and permitted compilation checks
+- [ ] Verify signed-in 390/768/1440px dashboards with zero horizontal overflow, record exact results and commit Part 1
+- [ ] Standalone typecheck and manual production build: prohibited by the environment; report automatic compilation separately
+
+### Deferred handover delivery
+- [ ] Part 2: handover creation screens and generated Asset, Finance and Department reports
+- [ ] Part 3: discrepancy screens, Chairperson/audit verification and incoming-leader acceptance screens
+- [ ] Part 4: Handover History, seven PDF reports and handover notifications
+
+## Current request: Numbered departments and live membership — 2026-12-10
+- [ ] Apply the nine-department order across school and legacy pages without changing record IDs
+- [ ] Derive tenant-owned live member counts from assignments and member records
+- [ ] Remove head selection from Add/Edit while preserving existing appointments
+- [ ] Run focused/full Vitest and verify signed-in 390/768/1440px flows
+- [ ] Record automatic compilation results and commit; manual typecheck/build are prohibited
+
+## Current request: StudentProfile protection scope and verification — 2026-12-10
+- [x] Move protection and canonical history flags into the profile render scope; preserve account guards
+- [x] Full Vitest: 72 files, 643/643 passed; latest automatic compilation build OK
+- [ ] Standalone TypeScript/production verification blocked by environment prohibition on manual commands; separate results unavailable
+- [x] Verify signed-in office, lifecycle and profile flows at 390/768/1440px; no horizontal overflow or page/console errors
+- [x] Record verified results and include focused changes in the completion commit
+
+## Current request: Sunday School Office — 2026-12-10
+- [x] Read office requirements and save lifecycle constraints
+- [x] Seed tenant-owned office defaults and registered Chairperson roster
+- [x] Wire lifecycle-driven Chairperson/Secretary access and Vice Chairperson control
+- [x] Protect Chairperson actions on Leaders and StudentProfile
+- [x] Add regressions and run full tests (643/643); automatic compilation build OK
+- [ ] Separate standalone typecheck/production results unavailable: manual commands prohibited by environment
+- [x] Verify 390/768/1440px office flows and include verification in completion commit
+
+
+## Current request: chairperson return navigation — 2026-12-09
+- [x] Move the student-mode return out of quick actions and above Dashboard in sidebar/phone navigation, with a back arrow
+- [ ] Verify focused/full tests, standalone typecheck, production build and 390/768/1440px switching without overflow
+- [ ] Record results and commit the focused change
+
 ## Current request: chairperson student identity and switching
 - [x] Link chairpersons to tenant-owned unassigned student records without replacing existing records or credentials
 - [x] Add leadership-first two-way student dashboard switching and student navigation
 - [x] Support registration-year unassigned student listing, profile editing, class assignment and own histories
-- [ ] Add regressions and run full suite, TypeScript and production checks
-- [ ] Verify signed-in 390/768/1440px switching, profiles and overflow
-- [ ] Record verified results and commit changes
+- [x] Resolve the legacy fixture's never[] inference with the helper's input type and an explicit student guard; 622/622 tests across 70 files, standalone TypeScript and production build passed (2026-12-09)
+- [x] Verify signed-in 390/768/1440px switching, registration-year roster, four histories, scroll controls, profile editing and created-class assignment; no overflow or page/console errors
+- [x] Save repeatable browser checks and results in CHAIRPERSON_STUDENT_VERIFICATION.md
+- [x] Commit the verified chairperson test fix and verification records with this completion update
 
 ## Current request: snug phone bottom-navigation highlight — 2026-12-09
 - [x] Reduce the active icon pill from 56px to 40px wide for both primary destinations and More, retaining orange icon/label highlighting
@@ -400,3 +444,9 @@
 - [x] Student report filters by enrolled academic year (no 2019/2020 mixing)
 - [x] Year closing removed from admin settings (kept under history)
 - [x] Active phone bottom-nav item: solid orange, white icon + text
+
+## Current request: Chairperson student refinements — 2026-12-09
+- [x] Allocate standard school student code and upgrade generated CP codes without changing identities
+- [x] Show Chairperson responsibility and appointment history; hide suspend/reset/status editing
+- [x] Eight new regressions; 630/630 tests, automatic TypeScript checks and production build pass; signed-in 390/768/1440px profile/history/edit checks pass without overflow or runtime errors
+- [x] Record verified results and commit focused changes

@@ -1,3 +1,4 @@
+import { isOfficeChairperson } from '@/lib/rules/school-office';
 import { ScrollableStrip } from "@/components/common/ScrollableStrip";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -45,6 +46,7 @@ type LeaderAction = "status" | "password" | "edit" | "transfer" | "end";
  */
 export function MembershipLifecycle({ mode = "membership", departmentId, addLabel }: { mode?: "membership" | "leadership"; departmentId?: string; addLabel?: string }) {
   const tenantId = useDb((state) => state.tenantId);
+  const tenantSlug = useDb(s => s.tenantSlug);
   const schoolName = useDb((state) => state.settings.schoolName);
   const students = useDb((state) => state.students);
   const users = useDb((state) => state.users);
@@ -92,6 +94,7 @@ export function MembershipLifecycle({ mode = "membership", departmentId, addLabe
   const activeLeaders = scopedAssignments.filter((row) => row.status === "active" && inDepartment(row));
   const detailAssignment = scopedAssignments.find((row) => row.id === leaderDetailId);
   const detailStudent = detailAssignment && scopedStudents.find((student) => student.id === detailAssignment.studentId);
+  const protectedChairperson = detailStudent && isOfficeChairperson({ departments, leadershipPositions: positions, leadershipAssignments: assignments, students, users }, detailStudent.id, { id: scopeId, slug: tenantSlug ?? "baja" });
   const detailAccount = detailStudent && users.find((user) =>
     user.studentId === detailStudent.id && user.tenantId === scopeId,
   );
@@ -563,22 +566,22 @@ export function MembershipLifecycle({ mode = "membership", departmentId, addLabe
             {canManageLeadership && detailAssignment.status === "active" && <section className="space-y-4 border-t pt-6">
               <h3 className="font-semibold leading-relaxed text-navy">{t.admin.accountActions}</h3>
               <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <Button type="button" variant="outline" className="tap h-auto min-h-12 w-full justify-start gap-2 rounded-xl px-4 py-3 text-left text-sm leading-relaxed whitespace-normal" disabled={!detailAccount}
+                {!protectedChairperson && <Button type="button" variant="outline" className="tap h-auto min-h-12 w-full justify-start gap-2 rounded-xl px-4 py-3 text-left text-sm leading-relaxed whitespace-normal" disabled={!detailAccount}
                   onClick={() => {
                     if (!detailAccount) return;
                     setAccountAction({ studentId: detailStudent.id, active: !detailAccount.active, reason: "" });
                     setLeaderAction("status");
                   }}>
                   <Shield className="h-4 w-4 shrink-0" />{detailAccount?.active ? t.admin.deactivate : t.admin.activate}
-                </Button>
-                <Button type="button" variant="outline" className="tap h-auto min-h-12 w-full justify-start gap-2 rounded-xl px-4 py-3 text-left text-sm leading-relaxed whitespace-normal"
+                </Button>}
+                {!protectedChairperson && <Button type="button" variant="outline" className="tap h-auto min-h-12 w-full justify-start gap-2 rounded-xl px-4 py-3 text-left text-sm leading-relaxed whitespace-normal"
                   disabled={!detailAccount} onClick={() => {
                     if (!detailAccount) return;
                     setResetPassword(null);
                     setLeaderAction("password");
                   }}>
                   <KeyRound className="h-4 w-4 shrink-0" />{t.admin.resetPassword}
-                </Button>
+                </Button>}
                 <Button type="button" variant="outline" className="tap h-auto min-h-12 w-full justify-start gap-2 rounded-xl px-4 py-3 text-left text-sm leading-relaxed whitespace-normal"
                   onClick={() => {
                     setLeaderEdit({ studentId: detailStudent.id, fullName: detailStudent.fullName, phone: detailStudent.phone, email: detailAccount?.email ?? "" });

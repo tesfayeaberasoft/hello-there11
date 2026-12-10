@@ -30,6 +30,7 @@ import { assignmentPermissions, departmentKey, isAssignmentActive } from "@/lib/
 import { DEPARTMENT_ROLES } from "@/lib/rules/department-workspace";
 import { todayIso } from "@/lib/ethiopian-calendar";
 import { presentationKey, type LegacyRole } from "@/lib/rules/roles";
+import type { HandoverRecord } from "@/features/handover/types/handover.types";
 
 export type NavPath =
   | "/dashboard"
@@ -53,6 +54,7 @@ export type NavPath =
   | "/announcements"
   | "/reports"
   | "/history"
+  | "/handover"
   | "/history/students"
   | "/history/education"
   | "/history/leadership"
@@ -102,6 +104,7 @@ export const NAV: NavItem[] = [
   { key: "secretary", to: "/secretary", label:t.phase3.secretary, short:t.phase3.secretary, icon:NotebookPen, perm:"secretary.view", accent:"teal",group:"community" },
   { key: "announcements", to: "/announcements", label: t.nav.announcements, short: t.nav.announcementsShort, icon: Megaphone, perm: "announcements.view", accent: "orange", group: "community" },
   { key: "reports", to: "/reports", label: t.nav.reports, short: t.nav.reports, icon: BarChart3, perm: "reports.view", accent: "teal", group: "system" },
+  { key: "handover", to: "/handover", label: t.handover.title, short: t.handover.short, icon: ArrowRightLeft, perm: "handover.view", accent: "orange", group: "system" },
   { key: "history", to: "/history", label: t.history.title, short: t.history.short, icon: History, perm: "history.view", accent: "gold", group: "system" },
   { key: "admin", to: "/admin", label: t.nav.settings, short: t.nav.settingsShort, icon: Settings, perm: "admin.users", accent: "navy", group: "system" },
 ];
@@ -224,8 +227,13 @@ export function homeNavPath(role: Role | undefined): NavPath {
   return "/dashboard";
 }
 
+function handoverLeadershipItem(): NavItem {
+  return { key: 'ld-handover', to: '/handover', label: t.handover.short, short: t.handover.short,
+    icon: ArrowRightLeft, perm: 'handover.view', accent: 'orange', group: 'department' };
+}
+
 /** "Department management" items for a student's selected active assignment; none without one. */
-export function leadershipNavFor(assignment: RoleHolder | undefined, departments: readonly Department[], today = todayIso()): NavItem[] {
+export function leadershipNavFor(assignment: RoleHolder | undefined, departments: readonly Department[], today = todayIso(), handovers: readonly HandoverRecord[] = []): NavItem[] {
   const dept = assignment?.departmentId;
   if (!assignment || !dept || !isAssignmentActive(assignment, today)) return [];
   const department = departments.find(d => d.id === dept && d.tenant_id === assignment.tenant_id && d.active !== false);
@@ -236,6 +244,10 @@ export function leadershipNavFor(assignment: RoleHolder | undefined, departments
     key: 'ld-historical', to: '/history', label: t.history.title, short: t.history.short,
     icon: History, perm: 'history.view', accent: 'gold', group: 'department',
   };
+  const handoverItem = handoverLeadershipItem();
+  const gated = handovers.some(record => record.tenant_id === assignment.tenant_id && record.department_id === dept
+    && record.incoming_student_id === assignment.studentId && record.status !== 'completed');
+  if (gated) return [handoverItem, historyItem];
   if (key === 'finance' || key === 'assets') {
     const destinations: Array<{ key: string; tab: string; label: string; icon: LucideIcon; perm: Permission }> = key === 'finance' ? [
       { key: 'ld-finance-dashboard', tab: 'dashboard', label: t.nav.dashboard, icon: LayoutDashboard, perm: 'dashboard.view' },
@@ -250,7 +262,7 @@ export function leadershipNavFor(assignment: RoleHolder | undefined, departments
     ];
     return [...destinations.filter(item => can(role, item.perm)).map((item): NavItem => ({
       ...item, to: '/department', dept, short: item.label, group: 'department', accent: 'brand',
-    })), historyItem];
+    })), handoverItem, historyItem];
   }
   const own = navFor(role).filter(item => (!(SHARED_NAV_KEYS as readonly string[]).includes(item.key) || key === 'education' && item.key === 'tasks') && item.key !== 'reports' && item.key !== 'history');
   const operational: NavItem[] = own;
@@ -267,7 +279,7 @@ export function leadershipNavFor(assignment: RoleHolder | undefined, departments
     icon: Megaphone, perm: 'announcements.create_department', accent: 'orange', group: 'department',
   }] : [];
   return [...mapped, ...announcementItem, { key: 'ld-report', to: '/department', tab: 'department-report', dept,
-    label: t.nav.reports, short: t.nav.reports, icon: BarChart3, perm: 'reports.view', accent: 'teal', group: 'department' }, historyItem];
+    label: t.nav.reports, short: t.nav.reports, icon: BarChart3, perm: 'reports.view', accent: 'teal', group: 'department' }, handoverItem, historyItem];
 }
 
 function backToStudentNav(): NavItem {
@@ -276,13 +288,14 @@ function backToStudentNav(): NavItem {
 }
 
 /** Student leaders see management links only after explicitly entering their department workspace. */
-export function workspaceNavFor(role: Role | undefined, inDepartment: boolean, assignment: RoleHolder | undefined, departments: readonly Department[], today = todayIso(), externalTeacher = false): NavItem[] {
-  if (role !== 'student' || !inDepartment) return navFor(role, externalTeacher);
-  return [...leadershipNavFor(assignment, departments, today), backToStudentNav()];
+export function workspaceNavFor(role: Role | undefined, inDepartment: boolean, assignment: RoleHolder | undefined, departments: readonly Department[], today = todayIso(), externalTeacher = false, handovers: readonly HandoverRecord[] = []): NavItem[] {
+  if (role !== 'student') return navFor(role, externalTeacher);
+  if (!inDepartment) return navFor(role, externalTeacher);
+  return [...leadershipNavFor(assignment, departments, today, handovers), backToStudentNav()];
 }
 
 /** The phone shortcuts follow the same explicit student/department workspace switch. */
-export function workspacePrimaryNavFor(role: Role | undefined, inDepartment: boolean, assignment: RoleHolder | undefined, departments: readonly Department[], today = todayIso(), externalTeacher = false): NavItem[] {
+export function workspacePrimaryNavFor(role: Role | undefined, inDepartment: boolean, assignment: RoleHolder | undefined, departments: readonly Department[], today = todayIso(), externalTeacher = false, handovers: readonly HandoverRecord[] = []): NavItem[] {
   if (role !== 'student' || !inDepartment) return primaryNavFor(role, externalTeacher);
-  return [...leadershipNavFor(assignment, departments, today).slice(0, 3), backToStudentNav()];
+  return [...leadershipNavFor(assignment, departments, today, handovers).slice(0, 3), backToStudentNav()];
 }
